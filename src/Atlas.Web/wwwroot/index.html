@@ -1,0 +1,908 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atlas</title>
+  <link rel="stylesheet" href="/styles.css?v=12" />
+  <script src="/i18n.js?v=3"></script>
+</head>
+<body>
+  <canvas id="fire-canvas"></canvas>
+
+  <!-- CABEÇALHO -->
+  <header class="atlas-header" id="atlas-header">
+    <div class="header-left-group">
+      <button class="hdr-circle-btn" id="hdr-back" type="button" style="display:none;" onclick="voltarParaAmbientes()" title="Voltar">
+        <span style="font-size:1.25rem;font-weight:700;line-height:1;">←</span>
+      </button>
+      <button class="hdr-circle-btn" id="hdr-trash" type="button" style="display:none;" onclick="abrirLixeiraItensAmbiente()" title="Lixeira deste Ambiente">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+          <path d="M10 11v6"></path><path d="M14 11v6"></path>
+          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+        </svg>
+      </button>
+      <button class="hdr-circle-btn info-badge-btn" type="button" onclick="toggleDrawer('left')" title="Informações">i</button>
+    </div>
+
+    <div class="scroll-drawer scroll-left">
+      <button class="nav-text-link" type="button" data-i18n="sobre" onclick="abrirOverlay('overlay-sobre')">Sobre</button>
+      <button class="nav-text-link" type="button" data-i18n="autor" onclick="abrirOverlay('overlay-autor')">Autor</button>
+      <button class="nav-text-link" type="button" data-i18n="suporte" onclick="abrirModal('modal-suporte')">Suporte</button>
+      <button class="nav-text-link" type="button" onclick="abrirModal('modal-versao')">v1.0.0</button>
+    </div>
+
+    <button class="atlas-logo-wrap" type="button" onclick="incendiarAtlas()" title="ATLAS">
+      <span class="atlas-letter" style="animation-delay:0.00s">A</span>
+      <span class="atlas-letter" style="animation-delay:0.12s">T</span>
+      <span class="atlas-letter" style="animation-delay:0.24s">L</span>
+      <span class="atlas-letter" style="animation-delay:0.36s">A</span>
+      <span class="atlas-letter" style="animation-delay:0.48s">S</span>
+    </button>
+
+    <div class="scroll-drawer scroll-right">
+      <button class="nav-text-link" type="button" id="btn-tema" onclick="toggleTema()">Modo Claro</button>
+      <div class="lang-dropdown" id="lang-dropdown">
+        <button type="button" class="lang-trigger" id="lang-trigger" onclick="toggleLangMenu(event)"></button>
+        <div class="lang-menu" id="lang-menu"></div>
+      </div>
+      <button class="nav-text-link" type="button" data-i18n="ferramentas" onclick="abrirOverlay('overlay-ferramentas')">Outras Ferramentas</button>
+    </div>
+
+    <button class="icon-btn" type="button" onclick="toggleDrawer('right')" title="Menu">
+      <span class="hamburger"><span></span><span></span><span></span></span>
+    </button>
+  </header>
+
+  <div class="page-canvas">
+    <!-- BARRA SUPERIOR (SOME AO ENTRAR EM UM AMBIENTE) -->
+    <nav class="top-subnav" id="top-subnav">
+      <div class="subnav-links">
+        <button class="subnav-link active" type="button" id="sn-amb" data-i18n="ambientes" onclick="mostrarSecaoHome('ambientes')">Ambientes</button>
+        <button class="subnav-link" type="button" id="sn-adm" data-i18n="administracao" onclick="mostrarSecaoHome('admin')">Administração</button>
+        <button class="subnav-link" type="button" data-i18n="acessoRemoto" onclick="abrirModalAcessoRemoto()">Configurar Acesso Remoto</button>
+      </div>
+      <div class="subnav-actions" id="subnav-home-actions">
+        <button class="nav-text-link" type="button" data-i18n="lixeira" onclick="abrirLixeiraAmbientes()">Lixeira</button>
+        <button class="nav-text-link" type="button" data-i18n="importar" onclick="document.getElementById('input-import').click()">Importar</button>
+        <input id="input-import" type="file" accept=".json" style="display:none;" onchange="importarAmbienteJSON(event)" />
+        <button class="btn btn-sm" type="button" data-i18n="criarAmbiente" onclick="abrirModalAmbiente('novo')">+ Criar Ambiente</button>
+      </div>
+    </nav>
+
+    <main class="container">
+      <!-- HOME: AMBIENTES -->
+      <section id="view-ambientes">
+        <div id="empty-state" class="empty-hero liquid-glass" style="display:none;">
+          <h1 data-i18n="seusAmbientes">Seus Ambientes</h1>
+          <p data-i18n="emptyDesc">Crie seu primeiro ambiente ou importe um arquivo salvo para começar.</p>
+          <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+            <button class="btn" type="button" data-i18n="criarAmbiente" onclick="abrirModalAmbiente('novo')">+ Criar Ambiente</button>
+            <button class="btn btn-ghost" type="button" data-i18n="importarAmbiente" onclick="document.getElementById('input-import').click()">Importar Ambiente</button>
+          </div>
+        </div>
+        <div id="deck-wrap" class="env-deck-wrap" style="display:none;">
+          <div id="env-deck" class="env-deck"></div>
+        </div>
+      </section>
+
+      <!-- HOME: ADMINISTRAÇÃO GLOBAL -->
+      <section id="view-admin" style="display:none;">
+        <div class="card liquid-glass">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+            <div>
+              <h2 data-i18n="adminGlobal" style="margin:0;">Administração Global</h2>
+              <p class="muted" data-i18n="adminDesc">Pesquise em todo o programa ou filtre por ambiente, setor ou item.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-ghost btn-sm" type="button" data-i18n="backupCompleto" onclick="exportarBackupCompleto()">Backup Completo (.json)</button>
+              <button class="btn btn-ghost btn-sm" type="button" data-i18n="restaurarBackup" onclick="document.getElementById('input-backup').click()">Restaurar Backup</button>
+              <input id="input-backup" type="file" accept=".json" style="display:none;" onchange="restaurarBackupCompleto(event)" />
+            </div>
+          </div>
+
+          <div class="stats-grid" id="adm-stats"></div>
+
+          <div class="filter-bar">
+            <select id="adm-env" onchange="atualizarFiltrosAdmin()"><option value="">Todos os ambientes</option></select>
+            <select id="adm-setor" onchange="renderTabelaAdmin()"><option value="">Todos os setores</option></select>
+            <input id="adm-busca" data-i18n-placeholder="buscarAdmPlaceholder" placeholder="Pesquisar item por nome ou tombamento..." oninput="renderTabelaAdmin()" />
+          </div>
+          <div id="adm-resultados" class="grid-2"></div>
+        </div>
+      </section>
+
+      <!-- DENTRO DO AMBIENTE -->
+      <section id="view-workspace" style="display:none;">
+        <div class="workspace-bar liquid-glass">
+          <div>
+            <h2 id="ws-titulo">Ambiente</h2>
+            <span class="muted" id="ws-sub"></span>
+          </div>
+          <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;">
+            <button class="nav-text-link" type="button" data-i18n="exportar" onclick="abrirModal('modal-export')">Exportar</button>
+            <button class="nav-text-link" type="button" data-i18n="editar" onclick="abrirModalAmbiente('editar')">Editar</button>
+            <button class="nav-text-link" type="button" data-i18n="excluir" style="color:var(--danger);" onclick="abrirModalExcluir()">Excluir</button>
+          </div>
+        </div>
+
+        <div class="tabs">
+          <button class="tab-btn active" data-i18n="tabPatrimonio" onclick="openTab('patrimonio', this)">Patrimônio & Itens</button>
+          <button class="tab-btn" data-i18n="tabAnotacoes" onclick="openTab('anotacoes', this)">Anotações (Páginas)</button>
+          <button class="tab-btn" data-i18n="tabMapa" onclick="openTab('mapa', this)">Setores & Mapa</button>
+        </div>
+
+        <div id="tab-patrimonio" class="tab-panel active">
+          <div class="filter-bar">
+            <input id="busca-pat" data-i18n-placeholder="buscarPatPlaceholder" placeholder="Buscar por nome ou nº..." oninput="renderPatrimonio()" />
+            <select id="filtro-setor" onchange="renderPatrimonio()"><option value="">Todos os setores</option></select>
+            <button class="btn btn-sm" type="button" data-i18n="novoSetor" onclick="abrirModalCadastroRapido('setor')">+ Novo Setor</button>
+            <button class="btn btn-sm" type="button" data-i18n="novoItem" onclick="abrirModalCadastroRapido('item')">+ Novo Item</button>
+            <button class="btn btn-sm" type="button" data-i18n="setorEItem" onclick="abrirModalCadastroRapido('ambos')">+ Setor + Item</button>
+          </div>
+          <div id="grid-patrimonio" class="grid-2"></div>
+        </div>
+
+        <div id="tab-anotacoes" class="tab-panel">
+          <div class="card liquid-glass">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+              <h3 data-i18n="cadernoAnotacoes" style="margin:0;">Caderno de Anotações</h3>
+              <button class="btn btn-sm" type="button" data-i18n="novaPagina" onclick="novaPaginaNota()">+ Nova Página</button>
+            </div>
+            <div class="notes-book">
+              <div class="notes-sidebar" id="notes-sidebar"></div>
+              <div class="note-sheet" id="note-sheet">
+                <input id="nota-data" type="date" oninput="notaSuja=true" />
+                <input id="nota-titulo" data-i18n-placeholder="notaTituloPh" placeholder="Título da página..." oninput="notaSuja=true" />
+                <textarea id="nota-conteudo" rows="8" data-i18n-placeholder="notaConteudoPh" placeholder="Escreva suas anotações desta página..." oninput="notaSuja=true"></textarea>
+                <div style="display:flex;gap:10px;justify-content:flex-end;align-items:center;">
+                  <span id="nota-aviso" class="muted" data-i18n="alteracoesNaoSalvas" style="font-size:0.78rem;display:none;color:#b45309;">Alterações não salvas</span>
+                  <button class="btn btn-danger btn-sm" type="button" data-i18n="excluirPagina" onclick="excluirPaginaNota()">Excluir Página</button>
+                  <button class="btn btn-sm" type="button" data-i18n="salvarPagina" onclick="salvarPaginaNota()">Salvar Página</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-mapa" class="tab-panel">
+          <div class="card liquid-glass">
+            <div class="map-viewport"><div class="map-canvas" id="map-canvas"></div></div>
+            <div class="map-drawer" id="map-drawer"><span class="muted" data-i18n="mapaDica">Clique em um setor no mapa.</span></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===== FULLSCREEN: SOBRE (BLOCO ÚNICO EM TEXTO CORRIDO) ===== -->
+  <div class="fullscreen-overlay" id="overlay-sobre">
+    <div class="fs-header">
+      <button class="hdr-circle-btn" type="button" onclick="fecharOverlays()" title="Voltar"><span style="font-size:1.25rem;font-weight:700;">←</span></button>
+      <button class="atlas-logo-wrap" type="button" onclick="incendiarAtlas()" style="position:static;transform:none;">
+        <span class="atlas-letter">A</span><span class="atlas-letter">T</span><span class="atlas-letter">L</span><span class="atlas-letter">A</span><span class="atlas-letter">S</span>
+      </button>
+      <button class="nav-text-link" type="button" data-i18n="fechar" onclick="fecharOverlays()">Fechar</button>
+    </div>
+    <div class="fs-content">
+      <div class="fs-hero">
+        <h1 data-i18n="sobreTitulo">Sobre o Atlas</h1>
+        <p data-i18n="sobreSub">História, propósito, guia completo de uso e inspirações.</p>
+      </div>
+
+      <article class="sobre-single-sheet liquid-glass">
+        <h2 data-i18n="sobreH1">História e Propósito</h2>
+        <p data-i18n="sobreP1">O Atlas nasceu com um objetivo direto: oferecer uma ferramenta gratuita, leve, offline-first e visualmente agradável para organizar bens, setores e anotações sem depender de servidores externos ou mensalidades. Todos os seus registros ficam salvos localmente no seu próprio computador, no arquivo atlas.db, garantindo privacidade, velocidade e autonomia total.</p>
+
+        <h2 data-i18n="sobreH2">Como Usar o Atlas (Passo a Passo)</h2>
+        <ol>
+          <li data-i18n="como1">Crie seu primeiro Ambiente na tela inicial clicando em + Criar Ambiente.</li>
+          <li data-i18n="como2">Organize em Setores e Itens clicando no card para entrar no ambiente.</li>
+          <li data-i18n="como3">Registre tudo no Caderno de Anotações por data e título.</li>
+          <li data-i18n="como4">Visualize no Mapa e Exporte em Excel (.xls) ou JSON.</li>
+          <li data-i18n="como5">Pesquise no Programa Todo pela aba Administração.</li>
+          <li data-i18n="como6">Lixeira segura com 15 dias para restauração.</li>
+        </ol>
+
+        <h2 data-i18n="sobreH3">Acesso Remoto, Easter Egg e Inspirações</h2>
+        <p data-i18n="sobreP2">Pelo botão Configurar Acesso Remoto na tela inicial, você pode definir a porta local e o acesso LAN/Wi-Fi.</p>
+        <p data-i18n="sobreP3">A identidade visual do Atlas combina a sobriedade da arquitetura clássica romana com liquid glass e textura de pergaminho.</p>
+      </article>
+    </div>
+  </div>
+
+  <!-- ===== FULLSCREEN: AUTOR (COLISEU + PERGAMINHO) ===== -->
+  <div class="fullscreen-overlay" id="overlay-autor">
+    <div class="fs-header">
+      <button class="hdr-circle-btn" type="button" onclick="fecharOverlays()" title="Voltar"><span style="font-size:1.25rem;font-weight:700;">←</span></button>
+      <button class="atlas-logo-wrap" type="button" onclick="incendiarAtlas()" style="position:static;transform:none;">
+        <span class="atlas-letter">A</span><span class="atlas-letter">T</span><span class="atlas-letter">L</span><span class="atlas-letter">A</span><span class="atlas-letter">S</span>
+      </button>
+      <button class="nav-text-link" type="button" data-i18n="fechar" onclick="fecharOverlays()">Fechar</button>
+    </div>
+    <div class="fs-content">
+      <div class="fs-hero">
+        <h1 data-i18n="autorTitulo">Felipe Martins</h1>
+        <p data-i18n="autorSub">Chefe de TI</p>
+      </div>
+      <div class="topic-grid">
+        <div class="topic-card liquid-glass">
+          <h3 data-i18n="autorSobreH">Sobre mim</h3>
+          <p data-i18n="autorSobreP1" style="margin-bottom:12px;">O Atlas nasceu com um propósito claro: devolver à sociedade uma ferramenta gratuita, leve e funcional.</p>
+          <p data-i18n="autorSobreP2">Atuo no desenvolvimento de sistemas sob medida, automações e infraestrutura de redes.</p>
+        </div>
+        <div class="topic-card liquid-glass">
+          <h3 data-i18n="autorContatoH">Contato &amp; Projetos</h3>
+          <p data-i18n="autorContatoP" style="margin-bottom:14px;">Precisa de uma versão personalizada do Atlas? Entre em contato diretamente:</p>
+          <ul style="margin-bottom:16px;">
+            <li><strong>LinkedIn:</strong> <a href="https://www.linkedin.com/in/felipemartinsr09" target="_blank" rel="noopener" style="color:var(--gold-bright);">felipemartinsr09</a></li>
+            <li><strong>GitHub:</strong> <a href="https://github.com/felipemartinsr09" target="_blank" rel="noopener" style="color:var(--gold-bright);">github.com/felipemartinsr09</a></li>
+            <li><strong>E-mail:</strong> <a href="mailto:felipemartinsr09@gmail.com" style="color:var(--gold-bright);">felipemartinsr09@gmail.com</a></li>
+          </ul>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <a class="btn btn-sm" href="https://github.com/felipemartinsr09" target="_blank" rel="noopener">GitHub</a>
+            <a class="btn btn-ghost btn-sm" href="https://www.linkedin.com/in/felipemartinsr09" target="_blank" rel="noopener">LinkedIn</a>
+            <button class="btn btn-ghost btn-sm" type="button" data-i18n="ferramentas" onclick="fecharOverlays(); abrirOverlay('overlay-ferramentas');">Outras Ferramentas</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== FULLSCREEN: OUTRAS FERRAMENTAS ===== -->
+  <div class="fullscreen-overlay" id="overlay-ferramentas">
+    <div class="fs-header">
+      <button class="hdr-circle-btn" type="button" onclick="fecharOverlays()" title="Voltar"><span style="font-size:1.25rem;font-weight:700;">←</span></button>
+      <button class="atlas-logo-wrap" type="button" onclick="incendiarAtlas()" style="position:static;transform:none;">
+        <span class="atlas-letter">A</span><span class="atlas-letter">T</span><span class="atlas-letter">L</span><span class="atlas-letter">A</span><span class="atlas-letter">S</span>
+      </button>
+      <button class="nav-text-link" type="button" data-i18n="fechar" onclick="fecharOverlays()">Fechar</button>
+    </div>
+    <div class="fs-content">
+      <div class="fs-hero">
+        <h1 data-i18n="ferramentasTitulo">Outras Ferramentas</h1>
+        <p data-i18n="ferramentasSub">Ecossistema de utilitários e projetos integráveis ao Atlas.</p>
+      </div>
+      <div class="topic-grid">
+        <div class="tool-card tool-fire liquid-glass">
+          <div>
+            <h3 style="font-family:'Cinzel',Georgia,serif;font-size:1.3rem;">Chama</h3>
+            <p class="muted" data-i18n="chamaDesc" style="color:#fde68a;margin-top:6px;">Gerador rápido de QR Codes e etiquetas para patrimônio e acesso móvel.</p>
+          </div>
+          <button class="btn btn-sm" type="button" data-i18n="acessarFerramenta" onclick="alert('Configure o link oficial da ferramenta Chama.')">Acessar Ferramenta</button>
+        </div>
+        <div class="tool-card tool-soon liquid-glass">
+          <div>
+            <h3 style="font-family:'Cinzel',Georgia,serif;color:var(--gold-bright);" data-i18n="emBreve">Em breve</h3>
+            <p class="muted" data-i18n="emBreveDesc" style="margin-top:6px;">Nova ferramenta em desenvolvimento para o ecossistema.</p>
+          </div>
+          <span class="pill" data-i18n="emBreve">Em breve</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SUPORTE POR E-MAIL -->
+  <div class="modal-backdrop" id="modal-suporte">
+    <div class="modal-box">
+      <h3 data-i18n="suporte">Suporte</h3>
+      <p class="muted" style="margin-bottom:12px;"><span data-i18n="supDesc">Envie sua dúvida, sugestão ou relato de erro diretamente para</span> <strong>felipemartinsr09@gmail.com</strong>.</p>
+      <input id="sup-assunto" data-i18n-placeholder="supAssuntoPh" placeholder="Assunto (ex: Dúvida sobre o Atlas v1.0.0)" />
+      <textarea id="sup-msg" rows="5" data-i18n-placeholder="supMsgPh" placeholder="Descreva o que aconteceu ou o que você precisa..."></textarea>
+      <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap;">
+        <button type="button" class="btn btn-ghost btn-sm" data-i18n="copiarEmail" onclick="copiarEmailSuporte()">Copiar e-mail</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-ghost btn-sm" data-i18n="cancelar" onclick="fecharModais()">Cancelar</button>
+          <button type="button" class="btn btn-sm" data-i18n="abrirEmail" onclick="enviarEmailSuporte()">Abrir E-mail</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: VERSÃO / DOWNLOAD DO .EXE -->
+  <div class="modal-backdrop" id="modal-versao">
+    <div class="modal-box">
+      <h3>Atlas v1.0.0</h3>
+      <p class="muted" data-i18n="versaoDesc" style="margin-bottom:12px;">Versão atual offline-first com LiteDB embarcado, cards personalizáveis, caderno de anotações em páginas e 14 idiomas.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost btn-sm" data-i18n="fechar" onclick="fecharModais()">Fechar</button>
+        <a class="btn btn-sm" id="link-download-exe" data-i18n="paginaDownload" href="https://github.com/felipemartinsr09/Atlas/releases" target="_blank" rel="noopener">Página de Download (.exe)</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CRIAR / EDITAR AMBIENTE -->
+  <div class="modal-backdrop" id="modal-env">
+    <div class="modal-box">
+      <h3 id="modal-env-titulo" data-i18n="criarAmbienteTitulo">Criar Ambiente</h3>
+      <form id="form-env-modal">
+        <input id="env-nome" data-i18n-placeholder="envNomePh" placeholder="Nome do ambiente" required />
+        <select id="env-tipo">
+          <option value="Residencial" data-i18n="tipoResidencial">Residencial</option>
+          <option value="Setor Público" data-i18n="tipoPublico">Setor Público</option>
+          <option value="Empresa" data-i18n="tipoEmpresa">Empresa</option>
+        </select>
+        <label class="muted" data-i18n="corCardLabel" style="display:block;margin-bottom:4px;">Cor / Estilo do Card</label>
+        <select id="env-cor">
+          <option value="terracota" data-i18n="corTerracota">Terracota Solar</option>
+          <option value="ouro" data-i18n="corOuro">Ouro Antigo</option>
+          <option value="oceano" data-i18n="corOceano">Azul Oceano</option>
+          <option value="oliva" data-i18n="corOliva">Verde Oliva</option>
+          <option value="ameixa" data-i18n="corAmeixa">Ameixa Imperial</option>
+        </select>
+        <input id="env-planta" data-i18n-placeholder="envFotoPh" placeholder="URL da foto/fundo do card (opcional)" />
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost btn-sm" data-i18n="cancelar" onclick="fecharModais()">Cancelar</button>
+          <button type="submit" class="btn btn-sm" data-i18n="salvar">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CADASTRO RÁPIDO -->
+  <div class="modal-backdrop" id="modal-cadastro">
+    <div class="modal-box">
+      <h3 id="cad-titulo">Cadastro</h3>
+      <form id="form-cadastro">
+        <div id="bloco-setor">
+          <p class="muted" data-i18n="setorLocalidade" style="margin-bottom:6px;">Setor / Localidade</p>
+          <input id="cad-setor-nome" data-i18n-placeholder="setorNomePh" placeholder="Nome do setor" />
+          <input id="cad-setor-bloco" data-i18n-placeholder="setorBlocoPh" placeholder="Bloco / Ala" />
+          <input id="cad-setor-resp" data-i18n-placeholder="setorRespPh" placeholder="Responsável" />
+        </div>
+        <div id="bloco-item" style="margin-top:8px;">
+          <p class="muted" data-i18n="itemPatrimonio" style="margin-bottom:6px;">Item de Patrimônio</p>
+          <input id="cad-item-tomb" data-i18n-placeholder="itemTombPh" placeholder="Nº / Tombamento (ex: AT-001)" />
+          <input id="cad-item-nome" data-i18n-placeholder="itemNomePh" placeholder="Nome do item" />
+          <input id="cad-item-cat" data-i18n-placeholder="itemCatPh" placeholder="Categoria / Função" />
+          <select id="cad-item-loc"><option value="">Sem setor definido (opcional)</option></select>
+          <input id="cad-item-valor" type="number" step="0.01" data-i18n-placeholder="itemValorPh" placeholder="Valor estimado (R$)" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost btn-sm" data-i18n="cancelar" onclick="fecharModais()">Cancelar</button>
+          <button type="submit" class="btn btn-sm" data-i18n="salvar">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ACESSO REMOTO -->
+  <div class="modal-backdrop" id="modal-acesso">
+    <div class="modal-box">
+      <h3 data-i18n="acessoRemoto">Configurar Acesso Remoto</h3>
+      <p class="muted" data-i18n="remotoDesc" style="margin-bottom:12px;">Unifique o acesso pela rede interna (LAN) e por dispositivos móveis (Wi-Fi).</p>
+      <label class="muted" data-i18n="escopoAcesso">Escopo de acesso</label>
+      <select id="remoto-escopo"><option value="all">Programa todo (todos os ambientes)</option></select>
+      <label class="muted" data-i18n="portaLocal">Porta local</label>
+      <input id="remoto-porta" value="5122" />
+      <label class="muted" data-i18n="modoAcesso">Modo</label>
+      <select id="remoto-modo">
+        <option value="lan-mobile" data-i18n="modoLanMobile">Rede Interna + Mobile (Wi-Fi)</option>
+        <option value="lan" data-i18n="modoLan">Somente Rede Interna (PCs)</option>
+        <option value="mobile" data-i18n="modoMobile">Somente Mobile (QR Code)</option>
+      </select>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost btn-sm" data-i18n="fechar" onclick="fecharModais()">Fechar</button>
+        <button type="button" class="btn btn-sm" data-i18n="salvarConfig" onclick="salvarAcessoRemoto()">Salvar Configuração</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EXPORTAR -->
+  <div class="modal-backdrop" id="modal-export">
+    <div class="modal-box">
+      <h3 data-i18n="exportar">Exportar Ambiente</h3>
+      <p class="muted" data-i18n="exportarDesc" style="margin-bottom:14px;">Escolha o formato para baixar os dados deste ambiente.</p>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button type="button" class="btn" data-i18n="exportExcel" onclick="exportarExcelAmbiente(); fecharModais();">Exportar Tabela Excel (.xls)</button>
+        <button type="button" class="btn btn-ghost" data-i18n="exportJson" onclick="exportarAmbienteJSON(); fecharModais();">Exportar Backup (.json)</button>
+      </div>
+      <div class="modal-actions"><button type="button" class="btn btn-ghost btn-sm" data-i18n="fechar" onclick="fecharModais()">Fechar</button></div>
+    </div>
+  </div>
+
+  <!-- MODAL: EXCLUIR AMBIENTE -->
+  <div class="modal-backdrop" id="modal-del">
+    <div class="modal-box">
+      <h3 data-i18n="excluir">Excluir Ambiente</h3>
+      <p class="muted" id="modal-del-msg" style="margin-bottom:10px;"></p>
+      <input id="del-confirm-input" data-i18n-placeholder="delConfirmPh" placeholder='Digite: excluir ambiente' oninput="document.getElementById('btn-confirm-del').disabled = this.value.trim().toLowerCase() !== 'excluir ambiente'" />
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost btn-sm" data-i18n="cancelar" onclick="fecharModais()">Cancelar</button>
+        <button type="button" id="btn-confirm-del" class="btn btn-danger btn-sm" data-i18n="moverLixeira" disabled onclick="confirmarExclusaoAmbiente()">Mover para Lixeira</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAIS: LIXEIRAS -->
+  <div class="modal-backdrop" id="modal-lixeira-env">
+    <div class="modal-box">
+      <h3 data-i18n="lixeira">Lixeira de Ambientes</h3>
+      <p class="muted" data-i18n="lixeiraRetencao" style="margin-bottom:12px;">Mantidos por 15 dias para restauração.</p>
+      <div id="lista-lixeira-env"></div>
+      <div class="modal-actions"><button type="button" class="btn btn-ghost btn-sm" data-i18n="fechar" onclick="fecharModais()">Fechar</button></div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="modal-lixeira-itens">
+    <div class="modal-box">
+      <h3 data-i18n="lixeira">Lixeira deste Ambiente</h3>
+      <div id="lista-lixeira-itens" style="margin-top:10px;"></div>
+      <div class="modal-actions"><button type="button" class="btn btn-ghost btn-sm" data-i18n="fechar" onclick="fecharModais()">Fechar</button></div>
+    </div>
+  </div>
+
+  <script>
+    const SUPORTE_EMAIL = 'felipemartinsr09@gmail.com';
+    const DOWNLOAD_URL = 'https://github.com/felipemartinsr09/Atlas/releases';
+    document.getElementById('link-download-exe').href = DOWNLOAD_URL;
+
+    // ===== 14 IDIOMAS (CARREGADO DE /i18n.js) =====
+    const I18N = window.I18N || {};
+    const BASE_PT = I18N.pt || {};
+
+    const FLAGS = {
+      pt: '<svg viewBox="0 0 20 14"><rect width="20" height="14" fill="#009c3b"/><polygon points="10,2 18,7 10,12 2,7" fill="#ffdf00"/><circle cx="10" cy="7" r="2.8" fill="#002776"/></svg>',
+      en: '<svg viewBox="0 0 20 14"><rect width="20" height="14" fill="#b22234"/><rect y="2" width="20" height="2" fill="#fff"/><rect y="6" width="20" height="2" fill="#fff"/><rect y="10" width="20" height="2" fill="#fff"/><rect width="9" height="8" fill="#3c3b6e"/></svg>',
+      es: '<svg viewBox="0 0 20 14"><rect width="20" height="14" fill="#aa151b"/><rect y="3.5" width="20" height="7" fill="#f1bf00"/></svg>',
+      zh: '<svg viewBox="0 0 20 14"><rect width="20" height="14" fill="#de2910"/><circle cx="4.5" cy="4.2" r="2" fill="#ffde00"/></svg>',
+      ja: '<svg viewBox="0 0 20 14"><rect width="20" height="14" fill="#fff"/><circle cx="10" cy="7" r="3.8" fill="#bc002d"/></svg>',
+      ko: '<svg viewBox="0 0 20 14"><rect width="20" height="14" fill="#fff"/><circle cx="10" cy="7" r="3.6" fill="#cd2e3a"/><path d="M6.4 7a3.6 3.6 0 0 0 7.2 0z" fill="#0047a0"/></svg>',
+      de: '<svg viewBox="0 0 20 14"><rect width="20" height="4.7" fill="#000"/><rect y="4.7" width="20" height="4.7" fill="#dd0000"/><rect y="9.4" width="20" height="4.6" fill="#ffce00"/></svg>',
+      fr: '<svg viewBox="0 0 20 14"><rect width="6.7" height="14" fill="#0055a4"/><rect x="6.7" width="6.6" height="14" fill="#fff"/><rect x="13.3" width="6.7" height="14" fill="#ef4135"/></svg>',
+      ru: '<svg viewBox="0 0 20 14"><rect width="20" height="4.7" fill="#fff"/><rect y="4.7" width="20" height="4.7" fill="#0039a6"/><rect y="9.4" width="20" height="4.6" fill="#d52b1e"/></svg>',
+      it: '<svg viewBox="0 0 20 14"><rect width="6.7" height="14" fill="#009246"/><rect x="6.7" width="6.6" height="14" fill="#fff"/><rect x="13.3" width="6.7" height="14" fill="#ce2b37"/></svg>',
+      nl: '<svg viewBox="0 0 20 14"><rect width="20" height="4.7" fill="#ae1c28"/><rect y="4.7" width="20" height="4.7" fill="#fff"/><rect y="9.4" width="20" height="4.6" fill="#21468b"/></svg>',
+      ar: '<svg viewBox="0 0 20 14"><rect width="20" height="14" fill="#006c35"/><rect x="4" y="6" width="12" height="1.8" fill="#fff"/></svg>',
+      fi: '<svg viewBox="0 0 20 14"><rect width="20" height="14" fill="#fff"/><rect x="6" width="2.8" height="14" fill="#003580"/><rect y="5.6" width="20" height="2.8" fill="#003580"/></svg>',
+      mg: '<img src="/img/mg.png" alt="MG" />'
+    };
+    const LANG_NAMES = {
+      pt: 'Português', en: 'English', es: 'Español', zh: '中文 (Chinês)', ja: '日本語 (Japonês)',
+      ko: '한국어 (Coreano)', de: 'Deutsch', fr: 'Français', ru: 'Русский', it: 'Italiano',
+      nl: 'Nederlands', ar: 'العربية', fi: 'Suomi', mg: 'Mineiro (BR)'
+    };
+
+    const TRASH_KEY = 'atlas_env_lixeira';
+    const CORES_KEY = 'atlas_env_cores';
+    let ambientes = [], todasLocalizacoes = [], todosItens = [], todasAnotacoes = [];
+    let ambienteAtivoId = null, modoModalEnv = 'novo', modoCadastro = 'item', notaAtivaId = null, notaSuja = false;
+    let currentLang = localStorage.getItem('atlas_lang') || 'pt';
+
+    function getDict() { return I18N[currentLang] || BASE_PT; }
+
+    function aplicarIdioma(lang) {
+      currentLang = I18N[lang] ? lang : 'pt';
+      localStorage.setItem('atlas_lang', currentLang);
+      const dict = getDict();
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const key = el.getAttribute('data-i18n-placeholder');
+        if (dict[key]) el.setAttribute('placeholder', dict[key]);
+      });
+      document.getElementById('lang-trigger').innerHTML = `<span class="flag-dot">${FLAGS[currentLang]}</span><span>${currentLang.toUpperCase()}</span>`;
+      document.getElementById('lang-menu').innerHTML = Object.keys(LANG_NAMES).map(k =>
+        `<button type="button" class="lang-option ${k === currentLang ? 'active' : ''}" onclick="aplicarIdioma('${k}'); document.getElementById('lang-dropdown').classList.remove('open');"><span class="flag-dot">${FLAGS[k]}</span><span>${LANG_NAMES[k]}</span></button>`
+      ).join('');
+      const isLight = document.body.classList.contains('light-mode');
+      document.getElementById('btn-tema').textContent = isLight ? dict.modoEscuro : dict.modoClaro;
+      renderDeck();
+      atualizarFiltrosAdmin();
+      if (ambienteAtivoId) renderWorkspace();
+    }
+    function toggleLangMenu(e) { e.stopPropagation(); document.getElementById('lang-dropdown').classList.toggle('open'); }
+    document.addEventListener('click', () => document.getElementById('lang-dropdown').classList.remove('open'));
+
+    // ===== SUPORTE POR E-MAIL =====
+    function enviarEmailSuporte() {
+      const assunto = encodeURIComponent(document.getElementById('sup-assunto').value.trim() || 'Suporte — Atlas v1.0.0');
+      const corpo = encodeURIComponent((document.getElementById('sup-msg').value.trim() || '') + '\n\n---\nVersão: Atlas v1.0.0');
+      window.location.href = `mailto:${SUPORTE_EMAIL}?subject=${assunto}&body=${corpo}`;
+      fecharModais();
+    }
+    function copiarEmailSuporte() {
+      navigator.clipboard?.writeText(SUPORTE_EMAIL);
+      alert('E-mail copiado: ' + SUPORTE_EMAIL);
+    }
+
+    function toggleDrawer(lado) {
+      const h = document.getElementById('atlas-header');
+      if (lado === 'right') { h.classList.remove('open-left'); h.classList.toggle('open-right'); }
+      else { h.classList.remove('open-right'); h.classList.toggle('open-left'); }
+    }
+    function toggleTema() {
+      const light = document.body.classList.toggle('light-mode');
+      localStorage.setItem('atlas_tema_v4', light ? 'light' : 'dark');
+      aplicarIdioma(currentLang);
+    }
+    if (localStorage.getItem('atlas_tema_v4') === 'light') document.body.classList.add('light-mode');
+
+    function abrirModal(id) { document.getElementById(id).classList.add('open'); }
+    function fecharModais() { document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open')); }
+    function abrirOverlay(id) { fecharOverlays(); document.getElementById(id).classList.add('open'); }
+    function fecharOverlays() { document.querySelectorAll('.fullscreen-overlay').forEach(o => o.classList.remove('open')); }
+
+    // ===== FOGO ONDULADO + BRASAS =====
+    function incendiarAtlas() {
+      document.body.classList.add('atlas-burning');
+      const canvas = document.getElementById('fire-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.style.display = 'block';
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const W = canvas.width, H = canvas.height;
+      let t = 0, rise = 0;
+      const embers = Array.from({ length: 65 }, () => ({ x: Math.random() * W, y: H + Math.random() * H * 0.4, vy: Math.random() * 5 + 3, vx: (Math.random() - 0.5) * 1.6, r: Math.random() * 2.6 + 1, a: Math.random() * 0.8 + 0.2 }));
+
+      function drawWave(yOffset, amp, freq, speed, colorTop, colorBot) {
+        ctx.beginPath(); ctx.moveTo(0, H);
+        for (let x = 0; x <= W; x += 12) {
+          const n = Math.sin(x * freq + t * speed) * amp + Math.sin(x * freq * 2.3 - t * speed * 1.4) * (amp * 0.45);
+          ctx.lineTo(x, H - yOffset + n);
+        }
+        ctx.lineTo(W, H); ctx.closePath();
+        const g = ctx.createLinearGradient(0, H - yOffset - amp * 2, 0, H);
+        g.addColorStop(0, colorTop); g.addColorStop(1, colorBot);
+        ctx.fillStyle = g; ctx.fill();
+      }
+      function frame() {
+        t += 0.08; rise += 0.013;
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = `rgba(18, 6, 2, ${Math.min(0.95, rise * 0.9)})`;
+        ctx.fillRect(0, 0, W, H);
+        const base = Math.min(H * 1.25, H * rise * 1.15);
+        drawWave(base * 1.12, 58, 0.012, 1.5, 'rgba(153, 27, 27, 0.75)', 'rgba(15, 5, 2, 0.96)');
+        drawWave(base * 0.92, 46, 0.018, 2.2, 'rgba(234, 88, 12, 0.88)', 'rgba(124, 45, 18, 0.95)');
+        drawWave(base * 0.68, 34, 0.025, 3.0, 'rgba(253, 224, 71, 0.92)', 'rgba(249, 115, 22, 0.9)');
+        for (const e of embers) {
+          e.y -= e.vy; e.x += e.vx + Math.sin(t + e.y * 0.02) * 0.6;
+          if (e.y < -10) { e.y = H + 20; e.x = Math.random() * W; }
+          ctx.fillStyle = `rgba(254, 240, 138, ${e.a})`;
+          ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
+        }
+        if (rise < 1.28) requestAnimationFrame(frame);
+        else window.location.reload();
+      }
+      setTimeout(() => requestAnimationFrame(frame), 280);
+    }
+
+    // ===== CARREGAR DADOS =====
+    async function carregarTudo() {
+      const [rAmb, rLoc, rPat, rNotas] = await Promise.all([
+        fetch('/api/ambientes').then(r => r.json()).catch(() => ({ dados: [] })),
+        fetch('/api/localizacoes').then(r => r.json()).catch(() => ({ dados: [] })),
+        fetch('/api/patrimonio').then(r => r.json()).catch(() => ({ dados: [] })),
+        fetch('/api/anotacoes').then(r => r.json()).catch(() => [])
+      ]);
+      ambientes = rAmb.dados || [];
+      todasLocalizacoes = rLoc.dados || [];
+      todosItens = rPat.dados || [];
+      todasAnotacoes = Array.isArray(rNotas) ? rNotas : [];
+      renderDeck();
+      atualizarFiltrosAdmin();
+      if (ambienteAtivoId && ambientes.some(a => a.id === ambienteAtivoId)) renderWorkspace();
+    }
+
+    function mostrarSecaoHome(secao) {
+      document.getElementById('view-ambientes').style.display = secao === 'ambientes' ? 'block' : 'none';
+      document.getElementById('view-admin').style.display = secao === 'admin' ? 'block' : 'none';
+      document.getElementById('sn-amb').classList.toggle('active', secao === 'ambientes');
+      document.getElementById('sn-adm').classList.toggle('active', secao === 'admin');
+      document.getElementById('subnav-home-actions').style.display = secao === 'admin' ? 'none' : 'flex';
+      if (secao === 'admin') atualizarFiltrosAdmin();
+    }
+
+    function entrarNoAmbiente(id) {
+      ambienteAtivoId = id;
+      document.getElementById('atlas-header').classList.add('in-workspace');
+      document.getElementById('top-subnav').style.display = 'none';
+      document.getElementById('view-ambientes').style.display = 'none';
+      document.getElementById('view-admin').style.display = 'none';
+      document.getElementById('view-workspace').style.display = 'block';
+      document.getElementById('hdr-back').style.display = 'grid';
+      document.getElementById('hdr-trash').style.display = 'grid';
+      renderWorkspace();
+    }
+    function voltarParaAmbientes() {
+      if (notaSuja && !confirm('Existem alterações não salvas nas anotações. Deseja sair mesmo assim?')) return;
+      notaSuja = false;
+      ambienteAtivoId = null;
+      document.getElementById('atlas-header').classList.remove('in-workspace');
+      document.getElementById('top-subnav').style.display = 'flex';
+      document.getElementById('view-workspace').style.display = 'none';
+      document.getElementById('hdr-back').style.display = 'none';
+      document.getElementById('hdr-trash').style.display = 'none';
+      mostrarSecaoHome('ambientes');
+      renderDeck();
+    }
+
+    function renderDeck() {
+      const empty = document.getElementById('empty-state');
+      const wrap = document.getElementById('deck-wrap');
+      if (!ambientes.length) { empty.style.display = 'block'; wrap.style.display = 'none'; return; }
+      empty.style.display = 'none'; wrap.style.display = 'block';
+      const dict = getDict();
+      const cores = JSON.parse(localStorage.getItem(CORES_KEY) || '{}');
+      document.getElementById('env-deck').innerHTML = ambientes.map(a => {
+        const locs = todasLocalizacoes.filter(l => l.ambienteId === a.id);
+        const ids = new Set(locs.map(l => l.id));
+        const itens = todosItens.filter(i => i.localizacaoId && ids.has(i.localizacaoId));
+        const tema = cores[a.id] || 'terracota';
+        const bgHtml = a.plantaUrl ? `<div class="env-card-bg" style="background-image:url('${a.plantaUrl}');"></div>` : '';
+        return `
+          <article class="env-card" data-tema="${tema}" onclick="entrarNoAmbiente('${a.id}')">
+            ${bgHtml}
+            <div class="env-card-content">
+              <span class="env-card-badge">${a.tipo || dict.tipoResidencial}</span>
+              <div>
+                <div class="env-card-title">${a.nome}</div>
+                <div class="env-card-stats">${locs.length} ${dict.setorPlural} • ${itens.length} ${dict.itemPlural}</div>
+                <div class="env-card-actions">
+                  <button type="button" onclick="event.stopPropagation(); entrarNoAmbiente('${a.id}')">Abrir</button>
+                  <button type="button" onclick="event.stopPropagation(); ambienteAtivoId='${a.id}'; abrirModalAmbiente('editar')">${dict.editar}</button>
+                </div>
+              </div>
+            </div>
+          </article>`;
+      }).join('');
+    }
+
+    // ===== ADMINISTRAÇÃO GLOBAL + BACKUP =====
+    function atualizarFiltrosAdmin() {
+      const dict = getDict();
+      const valorTotal = todosItens.reduce((acc, i) => acc + (parseFloat(i.especificacoes?.valorEstimado) || 0), 0);
+      document.getElementById('adm-stats').innerHTML = `
+        <div class="stat-tile"><div class="stat-label">${dict.ambientes}</div><div class="stat-val">${ambientes.length}</div></div>
+        <div class="stat-tile"><div class="stat-label">${dict.setorPlural}</div><div class="stat-val">${todasLocalizacoes.length}</div></div>
+        <div class="stat-tile"><div class="stat-label">${dict.itemPlural}</div><div class="stat-val">${todosItens.length}</div></div>
+        <div class="stat-tile"><div class="stat-label">${dict.valorAcervo || 'Valor'}</div><div class="stat-val">R$ ${valorTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</div></div>`;
+
+      const selEnv = document.getElementById('adm-env');
+      const envVal = selEnv.value;
+      selEnv.innerHTML = `<option value="">${dict.todosAmbientes || dict.ambientes}</option>` + ambientes.map(a => `<option value="${a.id}">${a.nome}</option>`).join('');
+      selEnv.value = envVal;
+
+      const locs = envVal ? todasLocalizacoes.filter(l => l.ambienteId === envVal) : todasLocalizacoes;
+      const selSetor = document.getElementById('adm-setor');
+      const setVal = selSetor.value;
+      selSetor.innerHTML = `<option value="">${dict.todosSetores}</option>` + locs.map(l => `<option value="${l.id}">${l.nome}</option>`).join('');
+      selSetor.value = setVal;
+      renderTabelaAdmin();
+    }
+
+    function renderTabelaAdmin() {
+      const dict = getDict();
+      const envId = document.getElementById('adm-env').value;
+      const setorId = document.getElementById('adm-setor').value;
+      const q = document.getElementById('adm-busca').value.toLowerCase();
+      let lista = todosItens.slice();
+      if (envId) {
+        const ids = new Set(todasLocalizacoes.filter(l => l.ambienteId === envId).map(l => l.id));
+        lista = lista.filter(i => i.localizacaoId && ids.has(i.localizacaoId));
+      }
+      if (setorId) lista = lista.filter(i => i.localizacaoId === setorId);
+      if (q) lista = lista.filter(i => (i.nome || '').toLowerCase().includes(q) || (i.codigoTombamento || '').toLowerCase().includes(q));
+
+      document.getElementById('adm-resultados').innerHTML = lista.length ? lista.map(i => {
+        const loc = todasLocalizacoes.find(l => l.id === i.localizacaoId);
+        return `<div class="pat-card liquid-glass"><div class="pat-head"><div><strong>${i.nome}</strong><div class="muted">${i.codigoTombamento} • ${loc ? loc.nome : '-'}</div></div><span class="pill">${i.status || 'Disponivel'}</span></div></div>`;
+      }).join('') : `<p class="muted">${dict.semItensAinda}</p>`;
+    }
+
+    function exportarBackupCompleto() {
+      const backup = { versao: '1.0.0', data: new Date().toISOString(), ambientes, localizacoes: todasLocalizacoes, patrimonio: todosItens, anotacoes: todasAnotacoes };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'atlas_backup_completo.json'; a.click();
+    }
+    async function restaurarBackupCompleto(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const b = JSON.parse(await f.text());
+      for (const a of (b.ambientes || [])) { delete a.id; await fetch('/api/ambientes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(a) }); }
+      alert('OK'); e.target.value = ''; await carregarTudo();
+    }
+
+    // ===== AMBIENTES / CADASTRO RÁPIDO / ACESSO REMOTO =====
+    function abrirModalAmbiente(modo) {
+      modoModalEnv = modo;
+      const cores = JSON.parse(localStorage.getItem(CORES_KEY) || '{}');
+      const alvo = ambientes.find(a => a.id === ambienteAtivoId);
+      const dict = getDict();
+      document.getElementById('modal-env-titulo').textContent = modo === 'novo' ? dict.criarAmbienteTitulo : dict.editar;
+      document.getElementById('env-nome').value = (modo === 'editar' && alvo) ? alvo.nome : '';
+      document.getElementById('env-tipo').value = (modo === 'editar' && alvo) ? (alvo.tipo || 'Residencial') : 'Residencial';
+      document.getElementById('env-cor').value = (modo === 'editar' && alvo && cores[alvo.id]) ? cores[alvo.id] : 'terracota';
+      document.getElementById('env-planta').value = (modo === 'editar' && alvo) ? (alvo.plantaUrl || '') : '';
+      abrirModal('modal-env');
+    }
+    document.getElementById('form-env-modal').onsubmit = async (e) => {
+      e.preventDefault();
+      const corEscolhida = document.getElementById('env-cor').value;
+      const cores = JSON.parse(localStorage.getItem(CORES_KEY) || '{}');
+      const payload = { nome: document.getElementById('env-nome').value.trim(), tipo: document.getElementById('env-tipo').value, plantaUrl: document.getElementById('env-planta').value.trim() || null };
+      if (modoModalEnv === 'novo') {
+        const res = await fetch('/api/ambientes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const criado = await res.json().catch(() => ({}));
+        if (criado.id) cores[criado.id] = corEscolhida;
+      } else if (ambienteAtivoId) {
+        payload.id = ambienteAtivoId; cores[ambienteAtivoId] = corEscolhida;
+        await fetch(`/api/ambientes/${ambienteAtivoId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      }
+      localStorage.setItem(CORES_KEY, JSON.stringify(cores));
+      fecharModais(); await carregarTudo();
+    };
+
+    function abrirModalCadastroRapido(modo) {
+      modoCadastro = modo;
+      document.getElementById('bloco-setor').style.display = (modo === 'setor' || modo === 'ambos') ? 'block' : 'none';
+      document.getElementById('bloco-item').style.display = (modo === 'item' || modo === 'ambos') ? 'block' : 'none';
+      const dict = getDict();
+      document.getElementById('cad-titulo').textContent = modo === 'setor' ? dict.novoSetor : (modo === 'item' ? dict.novoItem : dict.setorEItem);
+      document.getElementById('cad-item-loc').innerHTML = `<option value="">${dict.todosSetores}</option>` + locsDoAmb().map(l => `<option value="${l.id}">${l.nome}</option>`).join('');
+      document.getElementById('form-cadastro').reset();
+      abrirModal('modal-cadastro');
+    }
+    document.getElementById('form-cadastro').onsubmit = async (e) => {
+      e.preventDefault();
+      let locId = document.getElementById('cad-item-loc').value || null;
+      if (modoCadastro === 'setor' || modoCadastro === 'ambos') {
+        const resLoc = await fetch('/api/localizacoes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ambienteId: ambienteAtivoId, nome: document.getElementById('cad-setor-nome').value.trim(), bloco: document.getElementById('cad-setor-bloco').value.trim() || 'Principal', responsavel: document.getElementById('cad-setor-resp').value.trim() || '—' }) });
+        locId = (await resLoc.json()).id;
+      }
+      if (modoCadastro === 'item' || modoCadastro === 'ambos') {
+        await fetch('/api/patrimonio', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codigoTombamento: document.getElementById('cad-item-tomb').value.trim(), nome: document.getElementById('cad-item-nome').value.trim(), categoria: document.getElementById('cad-item-cat').value.trim() || 'Geral', localizacaoId: locId, status: 'Disponivel', especificacoes: { valorEstimado: parseFloat(document.getElementById('cad-item-valor').value) || null } }) });
+      }
+      fecharModais(); await carregarTudo();
+    };
+
+    function abrirModalAcessoRemoto() {
+      const dict = getDict();
+      document.getElementById('remoto-escopo').innerHTML = `<option value="all">${dict.ambientes}</option>` + ambientes.map(a => `<option value="${a.id}">${a.nome}</option>`).join('');
+      abrirModal('modal-acesso');
+    }
+    function salvarAcessoRemoto() {
+      localStorage.setItem('atlas_acesso_remoto', JSON.stringify({ escopo: document.getElementById('remoto-escopo').value, porta: document.getElementById('remoto-porta').value, modo: document.getElementById('remoto-modo').value }));
+      fecharModais();
+    }
+
+    function exportarExcelAmbiente() {
+      let csv = 'Tombamento;Nome;Categoria;Status;Valor\n';
+      itensDoAmb().forEach(i => { csv += `${i.codigoTombamento};${i.nome};${i.categoria};${i.status};${i.especificacoes?.valorEstimado || ''}\n`; });
+      const blob = new Blob(['\uFEFF' + csv], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'atlas_ambiente.xls'; a.click();
+    }
+    function exportarAmbienteJSON() {
+      const amb = ambientes.find(a => a.id === ambienteAtivoId); if (!amb) return;
+      const blob = new Blob([JSON.stringify(amb, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `atlas_${amb.nome}.json`; a.click();
+    }
+    async function importarAmbienteJSON(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const obj = JSON.parse(await f.text()); delete obj.id;
+      await fetch('/api/ambientes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) });
+      e.target.value = ''; await carregarTudo();
+    }
+
+    function abrirModalExcluir() {
+      const alvo = ambientes.find(a => a.id === ambienteAtivoId); if (!alvo) return;
+      document.getElementById('modal-del-msg').textContent = `"${alvo.nome}" — ${getDict().delConfirmPh}`;
+      document.getElementById('del-confirm-input').value = '';
+      document.getElementById('btn-confirm-del').disabled = true;
+      abrirModal('modal-del');
+    }
+    async function confirmarExclusaoAmbiente() {
+      const alvo = ambientes.find(a => a.id === ambienteAtivoId); if (!alvo) return;
+      const lix = JSON.parse(localStorage.getItem(TRASH_KEY) || '[]');
+      lix.push({ ...alvo, excluidoEm: Date.now() });
+      localStorage.setItem(TRASH_KEY, JSON.stringify(lix));
+      await fetch(`/api/ambientes/${alvo.id}`, { method: 'DELETE' });
+      fecharModais(); voltarParaAmbientes(); await carregarTudo();
+    }
+    function abrirLixeiraAmbientes() {
+      const dict = getDict();
+      const lix = JSON.parse(localStorage.getItem(TRASH_KEY) || '[]');
+      document.getElementById('lista-lixeira-env').innerHTML = lix.length ? lix.map((x, idx) =>
+        `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--glass-border);"><span>${x.nome}</span><button class="btn btn-sm" onclick="restaurarAmb(${idx})">${dict.restaurarBackup}</button></div>`
+      ).join('') : `<p class="muted">${dict.lixeiraVazia}</p>`;
+      abrirModal('modal-lixeira-env');
+    }
+    async function restaurarAmb(idx) {
+      const lix = JSON.parse(localStorage.getItem(TRASH_KEY) || '[]');
+      const item = lix.splice(idx, 1)[0]; localStorage.setItem(TRASH_KEY, JSON.stringify(lix));
+      if (item) { delete item.excluidoEm; await fetch('/api/ambientes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(item) }); }
+      abrirLixeiraAmbientes(); await carregarTudo();
+    }
+    async function abrirLixeiraItensAmbiente() {
+      const dict = getDict();
+      const lix = await fetch('/api/patrimonio/lixeira').then(r => r.json()).catch(() => []);
+      document.getElementById('lista-lixeira-itens').innerHTML = lix.length ? lix.map(i =>
+        `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--glass-border);"><span>${i.nome}</span><button class="btn btn-sm" onclick="fetch('/api/patrimonio/${i.id}/restaurar',{method:'POST'}).then(()=>{abrirLixeiraItensAmbiente();carregarTudo();})">${dict.restaurarBackup}</button></div>`
+      ).join('') : `<p class="muted">${dict.lixeiraVazia}</p>`;
+      abrirModal('modal-lixeira-itens');
+    }
+
+    // ===== WORKSPACE / ANOTAÇÕES =====
+    function locsDoAmb() { return todasLocalizacoes.filter(l => l.ambienteId === ambienteAtivoId); }
+    function itensDoAmb() { const ids = new Set(locsDoAmb().map(l => l.id)); return todosItens.filter(i => i.localizacaoId && ids.has(i.localizacaoId)); }
+    function notasDoAmb() { return todasAnotacoes.filter(n => n.ambienteId === ambienteAtivoId); }
+
+    function openTab(id, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active'); btn.classList.add('active');
+    }
+    function renderWorkspace() {
+      const amb = ambientes.find(a => a.id === ambienteAtivoId); if (!amb) return;
+      const dict = getDict();
+      document.getElementById('ws-titulo').textContent = amb.nome;
+      document.getElementById('ws-sub').textContent = `${amb.tipo || dict.tipoResidencial} • ${locsDoAmb().length} ${dict.setorPlural} • ${itensDoAmb().length} ${dict.itemPlural}`;
+      document.getElementById('filtro-setor').innerHTML = `<option value="">${dict.todosSetores}</option>` + locsDoAmb().map(l => `<option value="${l.id}">${l.nome}</option>`).join('');
+      renderPatrimonio(); renderNotasPaginas(); renderMapa();
+    }
+    function renderPatrimonio() {
+      const dict = getDict();
+      const q = document.getElementById('busca-pat').value.toLowerCase();
+      const s = document.getElementById('filtro-setor').value;
+      const lista = itensDoAmb().filter(i => (!s || i.localizacaoId === s) && ((i.nome || '').toLowerCase().includes(q) || (i.codigoTombamento || '').toLowerCase().includes(q)));
+      document.getElementById('grid-patrimonio').innerHTML = lista.length ? lista.map(i =>
+        `<article class="pat-card liquid-glass"><div class="pat-head"><div><strong>${i.nome}</strong><div class="muted">${i.codigoTombamento}</div></div><span class="pill">${i.status || 'Disponivel'}</span></div></article>`
+      ).join('') : `<div class="card liquid-glass muted">${dict.semItensAinda}</div>`;
+    }
+    function renderNotasPaginas() {
+      const dict = getDict();
+      const notas = notasDoAmb();
+      document.getElementById('notes-sidebar').innerHTML = notas.length ? notas.map(n => `
+        <div class="note-page-row">
+          <button type="button" class="note-page-btn ${n.id === notaAtivaId ? 'active' : ''}" onclick="selecionarNota('${n.id}')">
+            <strong>${n.titulo}</strong>
+            <div class="muted" style="font-size:0.75rem;">${new Date(n.dataCriacao || Date.now()).toLocaleDateString('pt-BR')}</div>
+          </button>
+          <button type="button" class="note-edit-btn" onclick="selecionarNota('${n.id}'); document.getElementById('nota-titulo').focus();">${dict.editar}</button>
+        </div>`
+      ).join('') : `<span class="muted">${dict.semItensAinda}</span>`;
+      document.getElementById('nota-aviso').style.display = notaSuja ? 'inline' : 'none';
+      if (!notaAtivaId && notas.length) selecionarNota(notas[0].id);
+    }
+    function novaPaginaNota() {
+      if (notaSuja && !confirm(getDict().alteracoesNaoSalvas + '?')) return;
+      notaAtivaId = null; notaSuja = false;
+      document.getElementById('nota-data').value = new Date().toISOString().split('T')[0];
+      document.getElementById('nota-titulo').value = '';
+      document.getElementById('nota-conteudo').value = '';
+      document.getElementById('nota-aviso').style.display = 'none';
+    }
+    function selecionarNota(id) {
+      if (notaSuja && id !== notaAtivaId && !confirm(getDict().alteracoesNaoSalvas + '?')) return;
+      const n = notasDoAmb().find(x => x.id === id); if (!n) return;
+      notaAtivaId = id; notaSuja = false;
+      document.getElementById('nota-data').value = (n.dataCriacao || new Date().toISOString()).split('T')[0];
+      document.getElementById('nota-titulo').value = n.titulo || '';
+      document.getElementById('nota-conteudo').value = n.conteudo || '';
+      renderNotasPaginas();
+    }
+    async function salvarPaginaNota() {
+      if (notaAtivaId) await fetch(`/api/anotacoes/${notaAtivaId}`, { method: 'DELETE' });
+      const res = await fetch('/api/anotacoes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ambienteId: ambienteAtivoId, titulo: document.getElementById('nota-titulo').value.trim() || '—', conteudo: document.getElementById('nota-conteudo').value }) });
+      notaAtivaId = (await res.json()).id; notaSuja = false;
+      await carregarTudo(); renderNotasPaginas();
+    }
+    async function excluirPaginaNota() {
+      if (!notaAtivaId) return;
+      await fetch(`/api/anotacoes/${notaAtivaId}`, { method: 'DELETE' });
+      notaAtivaId = null; notaSuja = false; novaPaginaNota(); await carregarTudo(); renderNotasPaginas();
+    }
+    function renderMapa() {
+      const locs = locsDoAmb();
+      document.getElementById('map-canvas').innerHTML = locs.map((l, idx) =>
+        `<div class="map-block" style="left:${6 + (idx % 3) * 30}%;top:${8 + Math.floor(idx / 3) * 32}%;width:22%;height:22%;" onclick="document.getElementById('map-drawer').innerHTML='<strong>${l.nome}</strong> — ${l.bloco}'"><strong>${l.nome}</strong></div>`
+      ).join('');
+    }
+
+    aplicarIdioma(currentLang);
+    carregarTudo();
+  </script>
+</body>
+</html>

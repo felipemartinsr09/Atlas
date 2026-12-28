@@ -1,44 +1,246 @@
+﻿using Atlas.Core.Entities;
+using LiteDB;
+using System.Text;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+// Banco local em arquivo único (sem Docker, sem MongoDB, sem Redis)
+var dbPath = Path.Combine(AppContext.BaseDirectory, "atlas.db");
+builder.Services.AddSingleton(_ => new LiteDatabase($"Filename={dbPath};Connection=shared"));
+
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
+    app.UseSwagger(c => c.SerializeAsV2 = true);
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
-var summaries = new[]
+// 1. Health check
+app.MapGet("/health", () => Results.Ok(new
 {
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
+    status = "online",
+    mongodb = "litedb-local",
+    redis = "desativado (modo local)"
+}));
 
-app.MapGet("/weatherforecast", () =>
+// ==================== AMBIENTES ====================
+app.MapGet("/api/ambientes", (LiteDatabase db) =>
+    Results.Ok(new { fonte = "litedb", dados = db.GetCollection<Ambiente>("ambientes").FindAll().ToList() }));
+
+app.MapPost("/api/ambientes", (Ambiente amb, LiteDatabase db) =>
 {
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast")
-.WithOpenApi();
+    amb.Id = string.IsNullOrWhiteSpace(amb.Id) ? Guid.NewGuid().ToString() : amb.Id;
+    db.GetCollection<Ambiente>("ambientes").Insert(amb);
+    return Results.Created($"/api/ambientes/{amb.Id}", amb);
+});
+
+app.MapPut("/api/ambientes/{id}", (string id, Ambiente amb, LiteDatabase db) =>
+{
+    amb.Id = id;
+    var ok = db.GetCollection<Ambiente>("ambientes").Update(amb);
+    return ok ? Results.Ok(amb) : Results.NotFound();
+});
+
+app.MapDelete("/api/ambientes/{id}", (string id, LiteDatabase db) =>
+{
+    var ok = db.GetCollection<Ambiente>("ambientes").Delete(id);
+    return ok ? Results.NoContent() : Results.NotFound();
+});
+
+// ==================== LOCALIZAÇÕES ====================
+app.MapGet("/api/localizacoes", (LiteDatabase db) =>
+    Results.Ok(new { fonte = "litedb", dados = db.GetCollection<Localizacao>("localizacoes").FindAll().ToList() }));
+
+app.MapPost("/api/localizacoes", (Localizacao loc, LiteDatabase db) =>
+{
+    loc.Id = string.IsNullOrWhiteSpace(loc.Id) ? Guid.NewGuid().ToString() : loc.Id;
+    db.GetCollection<Localizacao>("localizacoes").Insert(loc);
+    return Results.Created($"/api/localizacoes/{loc.Id}", loc);
+});
+
+app.MapPut("/api/localizacoes/{id}", (string id, Localizacao loc, LiteDatabase db) =>
+{
+    loc.Id = id;
+    var ok = db.GetCollection<Localizacao>("localizacoes").Update(loc);
+    return ok ? Results.Ok(loc) : Results.NotFound();
+});
+
+app.MapDelete("/api/localizacoes/{id}", (string id, LiteDatabase db) =>
+{
+    var ok = db.GetCollection<Localizacao>("localizacoes").Delete(id);
+    return ok ? Results.NoContent() : Results.NotFound();
+});
+
+// ==================== PATRIMÔNIO ====================
+app.MapGet("/api/patrimonio", (LiteDatabase db) =>
+{
+    var itens = db.GetCollection<ItemPatrimonio>("itens_patrimonio").Find(x => !x.Excluido).ToList();
+    return Results.Ok(new { fonte = "litedb", dados = itens });
+});
+
+app.MapGet("/api/patrimonio/lixeira", (LiteDatabase db) =>
+    Results.Ok(db.GetCollection<ItemPatrimonio>("itens_patrimonio").Find(x => x.Excluido).ToList()));
+
+app.MapGet("/api/patrimonio/exportar-csv", (LiteDatabase db) =>
+{
+    var itens = db.GetCollection<ItemPatrimonio>("itens_patrimonio").Find(x => !x.Excluido).ToList();
+    var sb = new StringBuilder();
+    sb.AppendLine("Tombamento;Nome;Categoria;Status;ValorEstimado;LocalizacaoId");
+    foreach (var i in itens)
+        sb.AppendLine($"{i.CodigoTombamento};{i.Nome};{i.Categoria};{i.Status};{i.Especificacoes?.ValorEstimado?.ToString("F2") ?? ""};{i.LocalizacaoId}");
+
+    var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray();
+    return Results.File(bytes, "text/csv; charset=utf-8", "atlas_patrimonio.csv");
+});
+
+app.MapGet("/api/patrimonio/{id}", (string id, LiteDatabase db) =>
+{
+    var item = db.GetCollection<ItemPatrimonio>("itens_patrimonio").FindById(id);
+    return item is not null ? Results.Ok(item) : Results.NotFound();
+});
+
+app.MapPost("/api/patrimonio", (ItemPatrimonio item, LiteDatabase db) =>
+{
+    item.Id = string.IsNullOrWhiteSpace(item.Id) ? Guid.NewGuid().ToString() : item.Id;
+    item.Excluido = false;
+    item.Historico ??= new List<string>();
+    item.Historico.Add($"{DateTime.Now:dd/MM/yyyy HH:mm} — Item cadastrado");
+    db.GetCollection<ItemPatrimonio>("itens_patrimonio").Insert(item);
+    return Results.Created($"/api/patrimonio/{item.Id}", item);
+});
+
+app.MapPut("/api/patrimonio/{id}", (string id, ItemPatrimonio item, LiteDatabase db) =>
+{
+    item.Id = id;
+    var ok = db.GetCollection<ItemPatrimonio>("itens_patrimonio").Update(item);
+    return ok ? Results.Ok(item) : Results.NotFound();
+});
+
+app.MapDelete("/api/patrimonio/{id}", (string id, LiteDatabase db) =>
+{
+    var col = db.GetCollection<ItemPatrimonio>("itens_patrimonio");
+    var item = col.FindById(id);
+    if (item is null) return Results.NotFound();
+    item.Excluido = true;
+    item.DataExclusao = DateTime.UtcNow;
+    item.Historico.Add($"{DateTime.Now:dd/MM/yyyy HH:mm} — Movido para a lixeira");
+    col.Update(item);
+    return Results.NoContent();
+});
+
+app.MapPost("/api/patrimonio/{id}/restaurar", (string id, LiteDatabase db) =>
+{
+    var col = db.GetCollection<ItemPatrimonio>("itens_patrimonio");
+    var item = col.FindById(id);
+    if (item is null) return Results.NotFound();
+    item.Excluido = false;
+    item.DataExclusao = null;
+    item.Historico.Add($"{DateTime.Now:dd/MM/yyyy HH:mm} — Restaurado da lixeira");
+    col.Update(item);
+    return Results.Ok(item);
+});
+
+app.MapPost("/api/patrimonio/{id}/emprestar", (string id, EmprestimoInfo emp, LiteDatabase db) =>
+{
+    var col = db.GetCollection<ItemPatrimonio>("itens_patrimonio");
+    var item = col.FindById(id);
+    if (item is null) return Results.NotFound();
+    item.Status = "Emprestado";
+    item.Emprestimo = new EmprestimoInfo
+    {
+        Ativo = true,
+        ParaQuem = emp.ParaQuem,
+        Contato = emp.Contato,
+        DataSaida = emp.DataSaida ?? DateTime.UtcNow,
+        PrevisaoDevolucao = emp.PrevisaoDevolucao
+    };
+    item.Historico.Add($"{DateTime.Now:dd/MM/yyyy HH:mm} — Emprestado para {emp.ParaQuem}");
+    col.Update(item);
+    return Results.Ok(item);
+});
+
+app.MapPost("/api/patrimonio/{id}/devolver", (string id, LiteDatabase db) =>
+{
+    var col = db.GetCollection<ItemPatrimonio>("itens_patrimonio");
+    var item = col.FindById(id);
+    if (item is null) return Results.NotFound();
+    var quem = item.Emprestimo?.ParaQuem ?? "responsável";
+    item.Status = "Disponivel";
+    item.Emprestimo = new EmprestimoInfo { Ativo = false };
+    item.Historico.Add($"{DateTime.Now:dd/MM/yyyy HH:mm} — Devolvido por {quem}");
+    col.Update(item);
+    return Results.Ok(item);
+});
+
+// ==================== AGENDAMENTOS ====================
+app.MapGet("/api/agendamentos", (LiteDatabase db) =>
+    Results.Ok(new { fonte = "litedb", dados = db.GetCollection<Agendamento>("agendamentos").FindAll().ToList() }));
+
+app.MapPost("/api/agendamentos", (Agendamento ag, LiteDatabase db) =>
+{
+    if (ag.DataFim <= ag.DataInicio)
+        return Results.BadRequest(new { erro = "A data de término deve ser posterior à data de início." });
+
+    var col = db.GetCollection<Agendamento>("agendamentos");
+    if (!string.IsNullOrWhiteSpace(ag.LocalizacaoId))
+    {
+        var conflito = col.Find(x =>
+            x.LocalizacaoId == ag.LocalizacaoId &&
+            x.DataInicio < ag.DataFim &&
+            x.DataFim > ag.DataInicio).FirstOrDefault();
+
+        if (conflito is not null)
+            return Results.Conflict(new { erro = $"Conflito de horário com '{conflito.Titulo}' ({conflito.DataInicio:dd/MM HH:mm} - {conflito.DataFim:HH:mm})." });
+    }
+
+    ag.Id = string.IsNullOrWhiteSpace(ag.Id) ? Guid.NewGuid().ToString() : ag.Id;
+    col.Insert(ag);
+    return Results.Created($"/api/agendamentos/{ag.Id}", ag);
+});
+
+app.MapDelete("/api/agendamentos/{id}", (string id, LiteDatabase db) =>
+    db.GetCollection<Agendamento>("agendamentos").Delete(id) ? Results.NoContent() : Results.NotFound());
+
+// ==================== ANOTAÇÕES ====================
+app.MapGet("/api/anotacoes", (LiteDatabase db) =>
+    Results.Ok(db.GetCollection<Anotacao>("anotacoes").FindAll().OrderByDescending(x => x.DataCriacao).ToList()));
+
+app.MapPost("/api/anotacoes", (Anotacao nota, LiteDatabase db) =>
+{
+    nota.Id = string.IsNullOrWhiteSpace(nota.Id) ? Guid.NewGuid().ToString() : nota.Id;
+    nota.DataCriacao = DateTime.UtcNow;
+    db.GetCollection<Anotacao>("anotacoes").Insert(nota);
+    return Results.Created($"/api/anotacoes/{nota.Id}", nota);
+});
+
+app.MapDelete("/api/anotacoes/{id}", (string id, LiteDatabase db) =>
+    db.GetCollection<Anotacao>("anotacoes").Delete(id) ? Results.NoContent() : Results.NotFound());
+
+// ==================== CHAMADOS ====================
+app.MapGet("/api/chamados", (LiteDatabase db) =>
+    Results.Ok(db.GetCollection<Chamado>("chamados").FindAll().OrderByDescending(x => x.DataCriacao).ToList()));
+
+app.MapPost("/api/chamados", (Chamado chamado, LiteDatabase db) =>
+{
+    chamado.Id = string.IsNullOrWhiteSpace(chamado.Id) ? Guid.NewGuid().ToString() : chamado.Id;
+    chamado.Status = "Aberto";
+    chamado.DataCriacao = DateTime.UtcNow;
+    db.GetCollection<Chamado>("chamados").Insert(chamado);
+    return Results.Created($"/api/chamados/{chamado.Id}", chamado);
+});
+
+app.MapPut("/api/chamados/{id}", (string id, Chamado chamado, LiteDatabase db) =>
+{
+    chamado.Id = id;
+    var ok = db.GetCollection<Chamado>("chamados").Update(chamado);
+    return ok ? Results.Ok(chamado) : Results.NotFound();
+});
 
 app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}

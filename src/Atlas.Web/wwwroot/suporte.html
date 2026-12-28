@@ -1,0 +1,150 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atlas — Suporte</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="atlas-header" id="atlas-header">
+    <button class="icon-btn" type="button" onclick="toggleDrawer('left')" title="Informações do Atlas" aria-label="Informações">
+      <strong style="font-family:Georgia,serif;font-style:italic;font-size:1.1rem;">i</strong>
+    </button>
+
+    <div class="scroll-drawer scroll-left" id="drawer-left">
+      <button class="scroll-item" type="button" onclick="alert('Atlas — Gestão Patrimonial, Agenda e Mapa Interativo Offline-First.')">📜 Sobre o Atlas</button>
+      <a class="scroll-item" href="https://github.com" target="_blank" rel="noopener">👤 Autor</a>
+      <span class="scroll-item" style="cursor:default;">⚙️ v1.0.0</span>
+      <a class="scroll-item" href="/index.html" style="background:#d95d24;color:#fff;border-color:#d95d24;">← Painel</a>
+    </div>
+
+    <a class="atlas-logo-wrap" href="/index.html">
+      <span class="brand-title">ATLAS</span>
+    </a>
+
+    <div class="scroll-drawer scroll-right" id="drawer-right">
+      <button class="scroll-item" type="button" id="btn-tema" onclick="toggleTema()">🌙 Modo Escuro</button>
+      <img id="flag-mg" src="/img/mg.png" alt="MG" style="display:none;width:22px;height:15px;object-fit:cover;border-radius:3px;border:1px solid rgba(139,90,43,0.4);" />
+      <select id="lang-select" class="scroll-select" onchange="trocarIdioma(this.value)" title="Idioma">
+        <option value="pt">🇧🇷 Português</option>
+        <option value="en">🇺🇸 English</option>
+        <option value="es">🇪🇸 Español</option>
+        <option value="zh">🇨🇳 中文 (Chinês)</option>
+        <option value="ja">🇯🇵 日本語 (Japonês)</option>
+        <option value="ko">🇰🇷 한국어 (Coreano)</option>
+        <option value="de">🇩🇪 Deutsch (Alemão)</option>
+        <option value="fr">🇫🇷 Français (Francês)</option>
+        <option value="ru">🇷🇺 Русский (Russo)</option>
+        <option value="it">🇮🇹 Italiano</option>
+        <option value="nl">🇳🇱 Nederlands (Holandês)</option>
+        <option value="ar">🇸🇦 العربية (Árabe)</option>
+        <option value="fi">🇫🇮 Suomi (Finlandês)</option>
+        <option value="mg">Mineiro (BR)</option>
+      </select>
+      <a class="scroll-item" id="cfg-link-admin" href="/admin.html">⚙️ Administração</a>
+      <a class="scroll-item" href="/index.html">🏠 Painel</a>
+    </div>
+
+    <button class="icon-btn" type="button" onclick="toggleDrawer('right')" title="Configurações" aria-label="Menu">
+      <span class="hamburger"><span></span><span></span><span></span></span>
+    </button>
+  </header>
+
+  <main class="container">
+    <div class="grid-2">
+      <section class="card">
+        <h2>Status do Sistema</h2>
+        <p class="muted">Verificação em tempo real da API, MongoDB e Redis.</p>
+        <div id="health-box" class="pill pill-gold">Verificando...</div>
+        <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">
+          <a href="/swagger" class="btn btn-outline btn-sm">Documentação da API (Swagger)</a>
+          <a href="/index.html" class="btn btn-gold btn-sm">← Voltar ao Painel</a>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Abrir Chamado / Reportar Problema</h2>
+        <form id="form-sup">
+          <input id="sup-nome" placeholder="Seu nome" required />
+          <input id="sup-assunto" placeholder="Assunto (ex: QR Code, setor incorreto...)" required />
+          <textarea id="sup-msg" rows="4" placeholder="Descreva o ocorrido..." required></textarea>
+          <button class="btn" type="submit">Registrar Chamado no MongoDB</button>
+          <span id="sup-ok" class="muted" style="margin-left:8px;"></span>
+        </form>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Dúvidas Frequentes</h2>
+      <p><strong>Como expandir um item de patrimônio?</strong> Clique diretamente sobre o card do objeto na aba <em>Patrimônio & Itens</em> para visualizar localidade, QR Code, data de lançamento, descrição e movimentações.</p>
+      <p><strong>Onde cadastro novos setores e itens?</strong> Selecione o Ambiente no topo do painel e clique em <em>Administração</em> dentro do card do ambiente.</p>
+    </section>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const envId = params.get('env') || localStorage.getItem('atlas_env_ativo') || '';
+    if (envId) document.getElementById('cfg-link-admin').href = `/admin.html?env=${encodeURIComponent(envId)}`;
+
+    function toggleDrawer(lado) {
+      const header = document.getElementById('atlas-header');
+      if (lado === 'right') {
+        header.classList.remove('open-left');
+        header.classList.toggle('open-right');
+      } else {
+        header.classList.remove('open-right');
+        header.classList.toggle('open-left');
+      }
+    }
+
+    function aplicarTema(escuro) {
+      document.body.classList.toggle('dark-mode', escuro);
+      const btn = document.getElementById('btn-tema');
+      if (btn) btn.textContent = escuro ? '☀️ Modo Claro' : '🌙 Modo Escuro';
+      localStorage.setItem('atlas_tema', escuro ? 'dark' : 'light');
+    }
+    function toggleTema() { aplicarTema(!document.body.classList.contains('dark-mode')); }
+    if (localStorage.getItem('atlas_tema') === 'dark') aplicarTema(true);
+
+    function trocarIdioma(lang) {
+      localStorage.setItem('atlas_lang', lang);
+      const flagMg = document.getElementById('flag-mg');
+      if (flagMg) flagMg.style.display = (lang === 'mg') ? 'inline-block' : 'none';
+    }
+    const langInicial = localStorage.getItem('atlas_lang') || 'pt';
+    document.getElementById('lang-select').value = langInicial;
+    trocarIdioma(langInicial);
+
+    fetch('/health').then(r => r.json()).then(d => {
+      const box = document.getElementById('health-box');
+      box.className = 'pill pill-ok';
+      box.textContent = `API: ${d.status} | MongoDB: ${d.mongodb} | Redis: ${d.redis}`;
+    }).catch(() => {
+      document.getElementById('health-box').textContent = 'API indisponível no momento';
+    });
+
+    document.getElementById('form-sup').onsubmit = async (e) => {
+      e.preventDefault();
+      const ok = document.getElementById('sup-ok');
+      ok.textContent = 'Enviando...';
+      try {
+        const res = await fetch('/api/chamados', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            solicitante: document.getElementById('sup-nome').value.trim(),
+            assunto: document.getElementById('sup-assunto').value.trim(),
+            mensagem: document.getElementById('sup-msg').value.trim()
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        ok.textContent = 'Chamado registrado no MongoDB!';
+        e.target.reset();
+      } catch (err) {
+        ok.textContent = 'Erro ao registrar: ' + err.message;
+      }
+    };
+  </script>
+</body>
+</html>

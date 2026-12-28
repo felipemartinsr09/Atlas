@@ -1,0 +1,291 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atlas — Administração</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="atlas-header" id="atlas-header">
+    <button class="icon-btn" type="button" onclick="toggleDrawer('left')" title="Informações do Atlas" aria-label="Informações">
+      <strong style="font-family:Georgia,serif;font-style:italic;font-size:1.1rem;">i</strong>
+    </button>
+
+    <div class="scroll-drawer scroll-left" id="drawer-left">
+      <button class="scroll-item" type="button" onclick="alert('Atlas — Gestão Patrimonial, Agenda e Mapa Interativo Offline-First.')">📜 Sobre o Atlas</button>
+      <a class="scroll-item" href="https://github.com" target="_blank" rel="noopener">👤 Autor</a>
+      <a class="scroll-item" id="info-link-suporte" href="/suporte.html">🛟 Suporte</a>
+      <span class="scroll-item" style="cursor:default;">⚙️ v1.0.0</span>
+      <a class="scroll-item" href="/index.html" style="background:#d95d24;color:#fff;border-color:#d95d24;">← Painel</a>
+    </div>
+
+    <a class="atlas-logo-wrap" href="/index.html">
+      <span class="brand-title">ATLAS</span>
+    </a>
+
+    <div class="scroll-drawer scroll-right" id="drawer-right">
+      <button class="scroll-item" type="button" id="btn-tema" onclick="toggleTema()">🌙 Modo Escuro</button>
+      <img id="flag-mg" src="/img/mg.png" alt="MG" style="display:none;width:22px;height:15px;object-fit:cover;border-radius:3px;border:1px solid rgba(139,90,43,0.4);" />
+      <select id="lang-select" class="scroll-select" onchange="trocarIdioma(this.value)" title="Idioma">
+        <option value="pt">🇧🇷 Português</option>
+        <option value="en">🇺🇸 English</option>
+        <option value="es">🇪🇸 Español</option>
+        <option value="zh">🇨🇳 中文 (Chinês)</option>
+        <option value="ja">🇯🇵 日本語 (Japonês)</option>
+        <option value="ko">🇰🇷 한국어 (Coreano)</option>
+        <option value="de">🇩🇪 Deutsch (Alemão)</option>
+        <option value="fr">🇫🇷 Français (Francês)</option>
+        <option value="ru">🇷🇺 Русский (Russo)</option>
+        <option value="it">🇮🇹 Italiano</option>
+        <option value="nl">🇳🇱 Nederlands (Holandês)</option>
+        <option value="ar">🇸🇦 العربية (Árabe)</option>
+        <option value="fi">🇫🇮 Suomi (Finlandês)</option>
+        <option value="mg">Mineiro (BR)</option>
+      </select>
+      <a class="scroll-item" id="cfg-link-suporte" href="/suporte.html">🛟 Suporte</a>
+      <a class="scroll-item" href="/index.html">🏠 Voltar ao Painel</a>
+    </div>
+
+    <button class="icon-btn" type="button" onclick="toggleDrawer('right')" title="Configurações" aria-label="Menu">
+      <span class="hamburger"><span></span><span></span><span></span></span>
+    </button>
+  </header>
+
+  <main class="container">
+    <div class="env-header-card">
+      <div>
+        <h2 style="margin:0;">Administração — <span id="adm-env-nome">Todos os Ambientes</span></h2>
+        <span class="muted">Cadastre localidades e itens isolados no ambiente selecionado.</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <select id="adm-env-select" style="width:auto;margin:0;padding:6px 10px;" onchange="trocarAmbienteAdmin(this.value)"></select>
+        <a class="btn btn-outline btn-sm" id="btn-voltar-painel" href="/index.html">← Voltar ao Ambiente</a>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>Cadastrar Localidade / Setor</h2>
+        <form id="form-loc">
+          <input id="loc-nome" placeholder="Nome do Setor (ex: Acervo Histórico, Sala 102)" required />
+          <input id="loc-bloco" placeholder="Bloco / Ala (ex: Ala Leste)" required />
+          <input id="loc-resp" placeholder="Responsável" required />
+          <button class="btn" type="submit">Salvar Setor neste Ambiente</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Cadastrar Item de Patrimônio</h2>
+        <form id="form-pat">
+          <input id="pat-cod" placeholder="Número / Tombamento (ex: AT-001)" required />
+          <input id="pat-nome" placeholder="Nome do Objeto" required />
+          <input id="pat-cat" placeholder="Setor / Função (ex: Mobiliário, TI, Documento)" required />
+          <select id="pat-loc"><option value="">Selecione a localidade...</option></select>
+          <select id="pat-status">
+            <option value="Disponivel">Disponível</option>
+            <option value="Emprestado">Emprestado</option>
+            <option value="Manutencao">Manutenção</option>
+          </select>
+          <input id="pat-data" type="date" title="Data de Lançamento / Compra" />
+          <input id="pat-valor" type="number" step="0.01" placeholder="Valor estimado (R$) — opcional" />
+          <input id="pat-garantia" type="date" title="Fim da Garantia (opcional)" />
+          <input id="pat-manut" type="number" min="1" placeholder="Revisão / manutenção a cada X meses (opcional)" />
+          <textarea id="pat-desc" rows="2" placeholder="Descrição do item..."></textarea>
+          <textarea id="pat-mov" rows="2" placeholder="Histórico / Movimentações iniciais..."></textarea>
+          <button class="btn btn-gold" type="submit">Cadastrar Item</button>
+        </form>
+      </section>
+    </div>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>Localidades deste Ambiente</h2>
+        <div id="admin-locs"></div>
+      </section>
+      <section class="card">
+        <h2>Itens deste Ambiente</h2>
+        <div id="admin-pats"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Chamados de Suporte (MongoDB)</h2>
+      <div id="admin-chamados"></div>
+    </section>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    let ambienteAtivoId = params.get('env') || localStorage.getItem('atlas_env_ativo') || '';
+    let ambientes = [];
+    let todasLocs = [];
+    let todosItens = [];
+    let chamados = [];
+
+    function toggleDrawer(lado) {
+      const header = document.getElementById('atlas-header');
+      if (lado === 'right') {
+        header.classList.remove('open-left');
+        header.classList.toggle('open-right');
+      } else {
+        header.classList.remove('open-right');
+        header.classList.toggle('open-left');
+      }
+    }
+
+    function aplicarTema(escuro) {
+      document.body.classList.toggle('dark-mode', escuro);
+      const btn = document.getElementById('btn-tema');
+      if (btn) btn.textContent = escuro ? '☀️ Modo Claro' : '🌙 Modo Escuro';
+      localStorage.setItem('atlas_tema', escuro ? 'dark' : 'light');
+    }
+    function toggleTema() { aplicarTema(!document.body.classList.contains('dark-mode')); }
+    if (localStorage.getItem('atlas_tema') === 'dark') aplicarTema(true);
+
+    function trocarIdioma(lang) {
+      localStorage.setItem('atlas_lang', lang);
+      const flagMg = document.getElementById('flag-mg');
+      if (flagMg) flagMg.style.display = (lang === 'mg') ? 'inline-block' : 'none';
+    }
+    const langInicial = localStorage.getItem('atlas_lang') || 'pt';
+    document.getElementById('lang-select').value = langInicial;
+    trocarIdioma(langInicial);
+
+    function trocarAmbienteAdmin(id) {
+      ambienteAtivoId = id;
+      if (id) localStorage.setItem('atlas_env_ativo', id);
+      render();
+    }
+
+    async function carregar() {
+      const [rAmb, rLoc, rPat, rCham] = await Promise.all([
+        fetch('/api/ambientes').then(r => r.json()).catch(() => ({ dados: [] })),
+        fetch('/api/localizacoes').then(r => r.json()).catch(() => ({ dados: [] })),
+        fetch('/api/patrimonio').then(r => r.json()).catch(() => ({ dados: [] })),
+        fetch('/api/chamados').then(r => r.json()).catch(() => [])
+      ]);
+
+      ambientes = rAmb.dados || [];
+      todasLocs = rLoc.dados || [];
+      todosItens = rPat.dados || [];
+      chamados = Array.isArray(rCham) ? rCham : [];
+
+      if (!ambienteAtivoId && ambientes.length) {
+        ambienteAtivoId = ambientes[0].id;
+      }
+
+      const selEnv = document.getElementById('adm-env-select');
+      selEnv.innerHTML = '<option value="">Todos os ambientes</option>' +
+        ambientes.map(a => `<option value="${a.id}" ${a.id === ambienteAtivoId ? 'selected' : ''}>${a.nome}</option>`).join('');
+
+      render();
+    }
+
+    function render() {
+      const amb = ambientes.find(a => a.id === ambienteAtivoId);
+      document.getElementById('adm-env-nome').textContent = amb ? amb.nome : 'Todos os Ambientes';
+      const q = amb ? `?env=${encodeURIComponent(amb.id)}` : '';
+      document.getElementById('info-link-suporte').href = `/suporte.html${q}`;
+      document.getElementById('cfg-link-suporte').href = `/suporte.html${q}`;
+      document.getElementById('btn-voltar-painel').href = `/index.html`;
+
+      const locs = ambienteAtivoId ? todasLocs.filter(l => l.ambienteId === ambienteAtivoId) : todasLocs;
+      const locIds = new Set(locs.map(l => l.id));
+      const pats = ambienteAtivoId ? todosItens.filter(i => i.localizacaoId && locIds.has(i.localizacaoId)) : todosItens;
+
+      document.getElementById('pat-loc').innerHTML = '<option value="">Selecione a localidade...</option>' +
+        locs.map(l => `<option value="${l.id}">${l.nome} — Bloco ${l.bloco}</option>`).join('');
+
+      document.getElementById('admin-locs').innerHTML = locs.map(l =>
+        `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+          <span><strong>${l.nome}</strong> (${l.bloco}) — ${l.responsavel}</span>
+          <button class="btn btn-danger btn-sm" onclick="remover('/api/localizacoes/${l.id}')">Excluir</button>
+        </div>`
+      ).join('') || '<p class="muted">Nenhuma localidade neste ambiente.</p>';
+
+      document.getElementById('admin-pats').innerHTML = pats.map(p =>
+        `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+          <span><strong>${p.nome}</strong> [${p.codigoTombamento}] — ${p.categoria} <span class="pill pill-gold">${p.status}</span></span>
+          <button class="btn btn-danger btn-sm" onclick="remover('/api/patrimonio/${p.id}')">Excluir</button>
+        </div>`
+      ).join('') || '<p class="muted">Nenhum item neste ambiente.</p>';
+
+      document.getElementById('admin-chamados').innerHTML = chamados.map(c =>
+        `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);">
+          <div>
+            <strong>${c.assunto}</strong> <span class="pill ${c.status === 'Concluido' ? 'pill-ok' : 'pill-gold'}">${c.status}</span>
+            <div class="muted">${c.solicitante} — ${c.mensagem}</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            ${c.status !== 'Concluido' ? `<button class="btn btn-outline btn-sm" onclick="concluirChamado('${c.id}')">Concluir</button>` : ''}
+          </div>
+        </div>`
+      ).join('') || '<p class="muted">Nenhum chamado aberto.</p>';
+    }
+
+    async function remover(url) {
+      await fetch(url, { method: 'DELETE' });
+      carregar();
+    }
+
+    async function concluirChamado(id) {
+      const c = chamados.find(x => x.id === id);
+      if (!c) return;
+      c.status = 'Concluido';
+      await fetch(`/api/chamados/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(c)
+      });
+      carregar();
+    }
+
+    document.getElementById('form-loc').onsubmit = async (e) => {
+      e.preventDefault();
+      await fetch('/api/localizacoes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ambienteId: ambienteAtivoId || null,
+          nome: document.getElementById('loc-nome').value,
+          bloco: document.getElementById('loc-bloco').value,
+          responsavel: document.getElementById('loc-resp').value
+        })
+      });
+      e.target.reset();
+      carregar();
+    };
+
+    document.getElementById('form-pat').onsubmit = async (e) => {
+      e.preventDefault();
+      const val = document.getElementById('pat-valor').value;
+      const gar = document.getElementById('pat-garantia').value;
+      const man = document.getElementById('pat-manut').value;
+      await fetch('/api/patrimonio', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          codigoTombamento: document.getElementById('pat-cod').value,
+          nome: document.getElementById('pat-nome').value,
+          categoria: document.getElementById('pat-cat').value,
+          localizacaoId: document.getElementById('pat-loc').value || null,
+          status: document.getElementById('pat-status').value,
+          especificacoes: {
+            dataLancamento: document.getElementById('pat-data').value || null,
+            valorEstimado: val ? parseFloat(val) : null,
+            fimGarantia: gar ? new Date(gar).toISOString() : null,
+            manutencaoMeses: man ? parseInt(man, 10) : null,
+            descricao: document.getElementById('pat-desc').value,
+            movimentacoes: document.getElementById('pat-mov').value
+          }
+        })
+      });
+      e.target.reset();
+      carregar();
+    };
+
+    carregar();
+  </script>
+</body>
+</html>

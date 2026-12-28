@@ -59,7 +59,8 @@ window.I18N = {
     corTerracota: 'Terracota Solar', corOuro: 'Ouro Antigo', corOceano: 'Azul Oceano', corOliva: 'Verde Oliva', corAmeixa: 'Ameixa Imperial',
     setorNomePh: 'Nome do setor', setorBlocoPh: 'Bloco / Ala', setorRespPh: 'Responsável',
     itemTombPh: 'Nº / Tombamento (ex: AT-001)', itemNomePh: 'Nome do item', itemCatPh: 'Categoria / Função', itemValorPh: 'Valor estimado (R$)',
-    modoLanMobile: 'Rede Interna + Mobile (Wi-Fi)', modoLan: 'Somente Rede Interna (PCs)', modoMobile: 'Somente Mobile (QR Code)'
+    modoLanMobile: 'Rede Interna + Mobile (Wi-Fi)', modoLan: 'Somente Rede Interna (PCs)', modoMobile: 'Somente Mobile (QR Code)',
+    valorAcervo: 'Valor'
   },
 
   en: {
@@ -122,7 +123,8 @@ window.I18N = {
     corTerracota: 'Solar Terracotta', corOuro: 'Antique Gold', corOceano: 'Ocean Blue', corOliva: 'Olive Green', corAmeixa: 'Imperial Plum',
     setorNomePh: 'Sector name', setorBlocoPh: 'Block / Wing', setorRespPh: 'Responsible',
     itemTombPh: 'Tag / # (e.g. AT-001)', itemNomePh: 'Item name', itemCatPh: 'Category / Role', itemValorPh: 'Estimated value',
-    modoLanMobile: 'Local Network + Mobile (Wi-Fi)', modoLan: 'Local Network Only (PCs)', modoMobile: 'Mobile Only (QR Code)'
+    modoLanMobile: 'Local Network + Mobile (Wi-Fi)', modoLan: 'Local Network Only (PCs)', modoMobile: 'Mobile Only (QR Code)',
+    valorAcervo: 'Value'
   },
 
   es: {
@@ -185,7 +187,8 @@ window.I18N = {
     corTerracota: 'Terracota Solar', corOuro: 'Oro Antiguo', corOceano: 'Azul Océano', corOliva: 'Verde Oliva', corAmeixa: 'Ciruela Imperial',
     setorNomePh: 'Nombre del sector', setorBlocoPh: 'Bloque / Ala', setorRespPh: 'Responsable',
     itemTombPh: 'Nº / Código (ej: AT-001)', itemNomePh: 'Nombre del ítem', itemCatPh: 'Categoría / Función', itemValorPh: 'Valor estimado',
-    modoLanMobile: 'Red Interna + Móvil (Wi-Fi)', modoLan: 'Solo Red Interna (PCs)', modoMobile: 'Solo Móvil (QR Code)'
+    modoLanMobile: 'Red Interna + Móvil (Wi-Fi)', modoLan: 'Solo Red Interna (PCs)', modoMobile: 'Solo Móvil (QR Code)',
+    valorAcervo: 'Valor'
   },
 
   de: {
@@ -248,7 +251,8 @@ window.I18N = {
     corTerracota: 'Sonnen-Terrakotta', corOuro: 'Antikes Gold', corOceano: 'Ozeanblau', corOliva: 'Olivgrün', corAmeixa: 'Kaiserpflaume',
     setorNomePh: 'Sektorname', setorBlocoPh: 'Block / Flügel', setorRespPh: 'Verantwortlich',
     itemTombPh: 'Nr. / Inventar (z. B. AT-001)', itemNomePh: 'Artikelname', itemCatPh: 'Kategorie / Funktion', itemValorPh: 'Geschätzter Wert',
-    modoLanMobile: 'LAN + Mobil (WLAN)', modoLan: 'Nur internes Netzwerk (PCs)', modoMobile: 'Nur Mobil (QR-Code)'
+    modoLanMobile: 'LAN + Mobil (WLAN)', modoLan: 'Nur internes Netzwerk (PCs)', modoMobile: 'Nur Mobil (QR-Code)',
+    valorAcervo: 'Wert'
   },
 
   fr: {
@@ -311,7 +315,8 @@ window.I18N = {
     corTerracota: 'Terracotta Solaire', corOuro: 'Or Antique', corOceano: 'Bleu Océan', corOliva: 'Vert Olive', corAmeixa: 'Prune Impériale',
     setorNomePh: 'Nom du secteur', setorBlocoPh: 'Bloc / Aile', setorRespPh: 'Responsable',
     itemTombPh: 'Nº / Code (ex: AT-001)', itemNomePh: "Nom de l'article", itemCatPh: 'Catégorie / Fonction', itemValorPh: 'Valeur estimée',
-    modoLanMobile: 'Réseau local + Mobile (Wi-Fi)', modoLan: 'Réseau local uniquement (PC)', modoMobile: 'Mobile uniquement (QR Code)'
+    modoLanMobile: 'Réseau local + Mobile (Wi-Fi)', modoLan: 'Réseau local uniquement (PC)', modoMobile: 'Mobile uniquement (QR Code)',
+    valorAcervo: 'Valeur'
   },
 
   it: {
@@ -374,7 +379,8 @@ window.I18N = {
     corTerracota: 'Terracotta Solare', corOuro: 'Oro Antico', corOceano: 'Blu Oceano', corOliva: 'Verde Oliva', corAmeixa: 'Prugna Imperiale',
     setorNomePh: 'Nome del settore', setorBlocoPh: 'Blocco / Ala', setorRespPh: 'Responsabile',
     itemTombPh: 'Nº / Codice (es: AT-001)', itemNomePh: "Nome dell'oggetto", itemCatPh: 'Categoria / Funzione', itemValorPh: 'Valore stimato',
-    modoLanMobile: 'Rete locale + Mobile (Wi-Fi)', modoLan: 'Solo rete locale (PC)', modoMobile: 'Solo Mobile (QR Code)'
+    modoLanMobile: 'Rete locale + Mobile (Wi-Fi)', modoLan: 'Solo rete locale (PC)', modoMobile: 'Solo Mobile (QR Code)',
+    valorAcervo: 'Valore'
   },
 
   nl: {
@@ -437,7 +443,8 @@ window.I18N = {
     corTerracota: 'Zon-terracotta', corOuro: 'Antiek Goud', corOceano: 'Oceaanblauw', corOliva: 'Olijfgroen', corAmeixa: 'Keizerpruim',
     setorNomePh: 'Sectornaam', setorBlocoPh: 'Blok / Vleugel', setorRespPh: 'Verantwoordelijke',
     itemTombPh: 'Nr. / Code (bijv. AT-001)', itemNomePh: 'Itemnaam', itemCatPh: 'Categorie / Functie', itemValorPh: 'Geschatte waarde',
-    modoLanMobile: 'LAN + Mobiel (Wi-Fi)', modoLan: "Alleen lokaal netwerk (pc's)", modoMobile: 'Alleen mobiel (QR-code)'
+    modoLanMobile: 'LAN + Mobiel (Wi-Fi)', modoLan: "Alleen lokaal netwerk (pc's)", modoMobile: 'Alleen mobiel (QR-code)',
+    valorAcervo: 'Waarde'
   },
 
   fi: {
@@ -500,7 +507,8 @@ window.I18N = {
     corTerracota: 'Aurinkoterrakotta', corOuro: 'Antiikkikulta', corOceano: 'Valtamerensininen', corOliva: 'Oliivinvihreä', corAmeixa: 'Keisariluumu',
     setorNomePh: 'Alueen nimi', setorBlocoPh: 'Lohko / Siipi', setorRespPh: 'Vastuuhenkilö',
     itemTombPh: 'Nro / Tunnus (esim. AT-001)', itemNomePh: 'Kohteen nimi', itemCatPh: 'Luokka / Tehtävä', itemValorPh: 'Arvioitu arvo',
-    modoLanMobile: 'LAN + Mobiili (Wi-Fi)', modoLan: 'Vain sisäverkko (PC)', modoMobile: 'Vain mobiili (QR-koodi)'
+    modoLanMobile: 'LAN + Mobiili (Wi-Fi)', modoLan: 'Vain sisäverkko (PC)', modoMobile: 'Vain mobiili (QR-koodi)',
+    valorAcervo: 'Arvo'
   },
 
   zh: {
@@ -563,7 +571,8 @@ window.I18N = {
     corTerracota: '日光赤陶', corOuro: '古金', corOceano: '海洋蓝', corOliva: '橄榄绿', corAmeixa: '皇家梅紫',
     setorNomePh: '区域名称', setorBlocoPh: '楼栋 / 分区', setorRespPh: '负责人',
     itemTombPh: '编号（例如：AT-001）', itemNomePh: '物品名称', itemCatPh: '类别 / 用途', itemValorPh: '估值',
-    modoLanMobile: '局域网 + 移动端 (Wi-Fi)', modoLan: '仅局域网 (PC)', modoMobile: '仅移动端 (二维码)'
+    modoLanMobile: '局域网 + 移动端 (Wi-Fi)', modoLan: '仅局域网 (PC)', modoMobile: '仅移动端 (二维码)',
+    valorAcervo: '价值'
   },
 
   ja: {
@@ -626,7 +635,8 @@ window.I18N = {
     corTerracota: 'ソーラーテラコッタ', corOuro: 'アンティークゴールド', corOceano: 'オーシャンブルー', corOliva: 'オリーブグリーン', corAmeixa: 'インペリアルプラム',
     setorNomePh: 'エリア名', setorBlocoPh: '棟・区画', setorRespPh: '担当者',
     itemTombPh: '管理番号（例：AT-001）', itemNomePh: '備品名', itemCatPh: 'カテゴリ・用途', itemValorPh: '見積額',
-    modoLanMobile: 'LAN + モバイル (Wi-Fi)', modoLan: '社内LANのみ (PC)', modoMobile: 'モバイルのみ (QRコード)'
+    modoLanMobile: 'LAN + モバイル (Wi-Fi)', modoLan: '社内LANのみ (PC)', modoMobile: 'モバイルのみ (QRコード)',
+    valorAcervo: '価値'
   },
 
   ko: {
@@ -689,7 +699,8 @@ window.I18N = {
     corTerracota: '솔라 테라코타', corOuro: '앤티크 골드', corOceano: '오션 블루', corOliva: '올리브 그린', corAmeixa: '임페리얼 플럼',
     setorNomePh: '구역 이름', setorBlocoPh: '동 / 구역', setorRespPh: '담당자',
     itemTombPh: '번호 / 코드 (예: AT-001)', itemNomePh: '품목 이름', itemCatPh: '분류 / 기능', itemValorPh: '추정 가치',
-    modoLanMobile: '내부망 + 모바일 (Wi-Fi)', modoLan: '내부망 전용 (PC)', modoMobile: '모바일 전용 (QR 코드)'
+    modoLanMobile: '내부망 + 모바일 (Wi-Fi)', modoLan: '내부망 전용 (PC)', modoMobile: '모바일 전용 (QR 코드)',
+    valorAcervo: '가치'
   },
 
   ru: {
@@ -752,7 +763,8 @@ window.I18N = {
     corTerracota: 'Солнечная терракота', corOuro: 'Античное золото', corOceano: 'Океанский синий', corOliva: 'Оливковый', corAmeixa: 'Императорская слива',
     setorNomePh: 'Название сектора', setorBlocoPh: 'Блок / крыло', setorRespPh: 'Ответственный',
     itemTombPh: '№ / Инвентарный (напр. AT-001)', itemNomePh: 'Название объекта', itemCatPh: 'Категория / назначение', itemValorPh: 'Оценочная стоимость',
-    modoLanMobile: 'LAN + Мобильный (Wi-Fi)', modoLan: 'Только локальная сеть (ПК)', modoMobile: 'Только мобильный (QR-код)'
+    modoLanMobile: 'LAN + Мобильный (Wi-Fi)', modoLan: 'Только локальная сеть (ПК)', modoMobile: 'Только мобильный (QR-код)',
+    valorAcervo: 'Стоимость'
   },
 
   ar: {
@@ -815,7 +827,8 @@ window.I18N = {
     corTerracota: 'تيراكوتا شمسية', corOuro: 'ذهب عتيق', corOceano: 'أزرق المحيط', corOliva: 'أخضر زيتوني', corAmeixa: 'برقوقي ملكي',
     setorNomePh: 'اسم القسم', setorBlocoPh: 'المبنى / الجناح', setorRespPh: 'المسؤول',
     itemTombPh: 'الرقم / الرمز (مثال: AT-001)', itemNomePh: 'اسم العنصر', itemCatPh: 'الفئة / الوظيفة', itemValorPh: 'القيمة التقديرية',
-    modoLanMobile: 'شبكة محلية + جوال (Wi-Fi)', modoLan: 'شبكة محلية فقط (حاسوب)', modoMobile: 'جوال فقط (رمز QR)'
+    modoLanMobile: 'شبكة محلية + جوال (Wi-Fi)', modoLan: 'شبكة محلية فقط (حاسوب)', modoMobile: 'جوال فقط (رمز QR)',
+    valorAcervo: 'القيمة'
   },
 
   mg: {
@@ -878,6 +891,7 @@ window.I18N = {
     corTerracota: 'Barro Quente', corOuro: 'Ouro Véio', corOceano: 'Azulão', corOliva: 'Verde Oliva', corAmeixa: 'Roxo Imperial',
     setorNomePh: 'Nome do cômodo', setorBlocoPh: 'Bloco / Ala', setorRespPh: 'Quem cuida',
     itemTombPh: 'Número (ex: AT-001)', itemNomePh: 'Nome do trem', itemCatPh: 'Tipo / Serventia', itemValorPh: 'Quanto vale (R$)',
-    modoLanMobile: 'Rede da casa + Celular (Wi-Fi)', modoLan: 'Só no PC (Rede interna)', modoMobile: 'Só no celular (QR Code)'
+    modoLanMobile: 'Rede da casa + Celular (Wi-Fi)', modoLan: 'Só no PC (Rede interna)', modoMobile: 'Só no celular (QR Code)',
+    valorAcervo: 'Valor'
   }
 };

@@ -1,14 +1,26 @@
 ﻿using Atlas.Core.Entities;
 using LiteDB;
+using Photino.NET;
+using System.Net;
+using System.Net.Sockets;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Escuta na porta 5122 em todas as interfaces (localhost + LAN / Wi-Fi)
+const int porta = 5122;
+builder.WebHost.UseUrls($"http://0.0.0.0:{porta}");
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// Banco local em arquivo único (sem Docker, sem MongoDB, sem Redis)
-var dbPath = Path.Combine(AppContext.BaseDirectory, "atlas.db");
+// Banco local em %LocalAppData%\Atlas\atlas.db (seguro para instalação em Program Files)
+var appDataDir = Path.Combine(
+    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+    "Atlas");
+Directory.CreateDirectory(appDataDir);
+var dbPath = Path.Combine(appDataDir, "atlas.db");
+
 builder.Services.AddSingleton(_ => new LiteDatabase($"Filename={dbPath};Connection=shared"));
 
 var app = builder.Build();
@@ -27,8 +39,22 @@ app.MapGet("/health", () => Results.Ok(new
 {
     status = "online",
     mongodb = "litedb-local",
-    redis = "desativado (modo local)"
+    redis = "desativado (modo local)",
+    dbPath
 }));
+
+// 2. Informações de rede para Acesso Remoto (LAN / Wi-Fi / Mobile)
+app.MapGet("/api/info-rede", () =>
+{
+    var ipLocal = ObterIpLocal();
+    return Results.Ok(new
+    {
+        ip = ipLocal,
+        porta,
+        urlLocal = $"http://localhost:{porta}",
+        urlRede = ipLocal is not null ? $"http://{ipLocal}:{porta}" : null
+    });
+});
 
 // ==================== AMBIENTES ====================
 app.MapGet("/api/ambientes", (LiteDatabase db) =>
@@ -243,4 +269,45 @@ app.MapPut("/api/chamados/{id}", (string id, Chamado chamado, LiteDatabase db) =
     return ok ? Results.Ok(chamado) : Results.NotFound();
 });
 
-app.Run();
+// Sobe o servidor Kestrel em segundo plano (mantém acesso LAN / Wi-Fi funcionando)
+_ = app.RunAsync();
+
+// Procura o ícone da janela na pasta wwwroot/img
+var iconCandidates = new[]
+{
+    Path.Combine(app.Environment.WebRootPath ?? Path.Combine(AppContext.BaseDirectory, "wwwroot"), "img", "atlas_icone.ico"),
+    Path.Combine(app.Environment.WebRootPath ?? Path.Combine(AppContext.BaseDirectory, "wwwroot"), "img", "atlas_icone.png")
+};
+var iconPath = iconCandidates.FirstOrDefault(File.Exists);
+
+// Abre o Atlas em janela própria nativa (sem barra de endereços)
+var window = new PhotinoWindow()
+    .SetTitle("Atlas")
+    .SetSize(1280, 820)
+    .Center();
+
+if (iconPath is not null)
+    window.SetIconFile(iconPath);
+
+window.Load($"http://localhost:{porta}");
+window.WaitForClose();
+
+static string? ObterIpLocal()
+{
+    try
+    {
+        using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, 0);
+        socket.Connect("8.8.8.8", 65530);
+        if (socket.LocalEndPoint is IPEndPoint endPoint)
+            return endPoint.Address.ToString();
+    }
+    catch
+    {
+        // Fallback para DNS local caso esteja totalmente offline
+    }
+
+    return Dns.GetHostEntry(Dns.GetHostName())
+        .AddressList
+        .FirstOrDefault(ip => ip.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(ip))
+        ?.ToString();
+}

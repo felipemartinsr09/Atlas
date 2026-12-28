@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Atlas</title>
   <link rel="stylesheet" href="/styles.css?v=12" />
-  <script src="/i18n.js?v=3"></script>
+  <script src="/i18n.js?v=4"></script>
 </head>
 <body>
   <canvas id="fire-canvas"></canvas>
@@ -626,6 +626,11 @@
       if (!ambientes.length) { empty.style.display = 'block'; wrap.style.display = 'none'; return; }
       empty.style.display = 'none'; wrap.style.display = 'block';
       const dict = getDict();
+      const tipoMap = {
+        'Residencial': dict.tipoResidencial,
+        'Setor Público': dict.tipoPublico,
+        'Empresa': dict.tipoEmpresa
+      };
       const cores = JSON.parse(localStorage.getItem(CORES_KEY) || '{}');
       document.getElementById('env-deck').innerHTML = ambientes.map(a => {
         const locs = todasLocalizacoes.filter(l => l.ambienteId === a.id);
@@ -633,11 +638,12 @@
         const itens = todosItens.filter(i => i.localizacaoId && ids.has(i.localizacaoId));
         const tema = cores[a.id] || 'terracota';
         const bgHtml = a.plantaUrl ? `<div class="env-card-bg" style="background-image:url('${a.plantaUrl}');"></div>` : '';
+        const tipoTraduzido = tipoMap[a.tipo] || a.tipo || dict.tipoResidencial;
         return `
           <article class="env-card" data-tema="${tema}" onclick="entrarNoAmbiente('${a.id}')">
             ${bgHtml}
             <div class="env-card-content">
-              <span class="env-card-badge">${a.tipo || dict.tipoResidencial}</span>
+              <span class="env-card-badge">${tipoTraduzido}</span>
               <div>
                 <div class="env-card-title">${a.nome}</div>
                 <div class="env-card-stats">${locs.length} ${dict.setorPlural} • ${itens.length} ${dict.itemPlural}</div>
@@ -837,8 +843,14 @@
     function renderWorkspace() {
       const amb = ambientes.find(a => a.id === ambienteAtivoId); if (!amb) return;
       const dict = getDict();
+      const tipoMap = {
+        'Residencial': dict.tipoResidencial,
+        'Setor Público': dict.tipoPublico,
+        'Empresa': dict.tipoEmpresa
+      };
+      const tipoTraduzido = tipoMap[amb.tipo] || amb.tipo || dict.tipoResidencial;
       document.getElementById('ws-titulo').textContent = amb.nome;
-      document.getElementById('ws-sub').textContent = `${amb.tipo || dict.tipoResidencial} • ${locsDoAmb().length} ${dict.setorPlural} • ${itensDoAmb().length} ${dict.itemPlural}`;
+      document.getElementById('ws-sub').textContent = `${tipoTraduzido} • ${locsDoAmb().length} ${dict.setorPlural} • ${itensDoAmb().length} ${dict.itemPlural}`;
       document.getElementById('filtro-setor').innerHTML = `<option value="">${dict.todosSetores}</option>` + locsDoAmb().map(l => `<option value="${l.id}">${l.nome}</option>`).join('');
       renderPatrimonio(); renderNotasPaginas(); renderMapa();
     }

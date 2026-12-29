@@ -1,0 +1,21 @@
+{
+  "name": "Atlas — Gestão de Patrimônio",
+  "short_name": "Atlas",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#100c09",
+  "theme_color": "#d4a359",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/img/atlas_icone.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/img/atlas_icone.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

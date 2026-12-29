@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Atlas</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#d4a359" />
   <link rel="stylesheet" href="/styles.css?v=14" />
   <script src="/i18n.js?v=6"></script>
   <script src="/qrcode.min.js"></script>
@@ -133,6 +135,7 @@
           <button class="tab-btn" data-i18n="tabAnotacoes" onclick="openTab('anotacoes', this)">Anotações (Páginas)</button>
           <button class="tab-btn" data-i18n="tabMapa" onclick="openTab('mapa', this)">Setores & Mapa</button>
           <button class="tab-btn" data-i18n="tabQrCode" onclick="openTab('qrcode', this)">QR Code</button>
+          <button class="tab-btn" data-i18n="tabChamados" onclick="openTab('chamados', this)">Chamados</button>
         </div>
 
         <!-- ABA: PATRIMÔNIO & ITENS -->
@@ -144,6 +147,8 @@
             <button class="btn btn-sm" type="button" data-i18n="novoSetor" onclick="abrirModalCadastroRapido('setor')">+ Novo Setor</button>
             <button class="btn btn-sm" type="button" data-i18n="novoItem" onclick="abrirModalCadastroRapido('item')">+ Novo Item</button>
             <button class="btn btn-sm" type="button" data-i18n="setorEItem" onclick="abrirModalCadastroRapido('ambos')">+ Setor + Item</button>
+            <button class="btn btn-ghost btn-sm" type="button" onclick="document.getElementById('input-import-csv').click()">Importar CSV</button>
+            <input id="input-import-csv" type="file" accept=".csv,.txt" style="display:none;" onchange="importarItensCSV(event)" />
           </div>
           <div id="grid-patrimonio" class="grid-2"></div>
         </div>
@@ -221,6 +226,20 @@
                 <canvas id="qr-canvas-final" width="280" height="330" style="background:#fff;border-radius:8px;max-width:100%;"></canvas>
               </div>
             </div>
+          </div>
+        </div>
+
+        <!-- ABA: CHAMADOS -->
+        <div id="tab-chamados" class="tab-panel">
+          <div class="card liquid-glass">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+              <div>
+                <h3 style="margin:0;">Chamados & Manutenção</h3>
+                <p class="muted" style="margin:2px 0 0;">Registre ocorrências, manutenções ou solicitações vinculadas aos itens e setores.</p>
+              </div>
+              <button class="btn btn-sm" type="button" onclick="abrirModalNovoChamado()">+ Novo Chamado</button>
+            </div>
+            <div id="grid-chamados" class="grid-2"></div>
           </div>
         </div>
       </section>
@@ -338,9 +357,9 @@
     </div>
   </div>
 
-  <!-- MODAL: DETALHES DO ITEM (COM FOTO, QR CODE E BOTÃO EDITAR) -->
+  <!-- MODAL: DETALHES DO ITEM (COM FOTO, QR CODE, EDITAR, EMPRESTAR/DEVOLVER E TERMO) -->
   <div class="modal-backdrop" id="modal-item-detalhes">
-    <div class="modal-box" style="max-width:460px;">
+    <div class="modal-box" style="max-width:520px;">
       <div style="display:flex;justify-content:space-between;align-items:start;gap:10px;margin-bottom:10px;">
         <div>
           <h3 id="det-item-nome" style="margin:0;">Item</h3>
@@ -355,12 +374,15 @@
         <canvas id="det-qr-canvas" width="220" height="260" style="background:#fff;border-radius:8px;max-width:100%;"></canvas>
       </div>
       <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap;">
-        <div style="display:flex;gap:8px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" class="btn btn-ghost btn-sm" data-i18n="editar" onclick="abrirEdicaoItemAtual()">Editar</button>
-          <button type="button" class="btn btn-ghost btn-sm" data-i18n="qrBaixar" onclick="baixarQrDetalhes()">Baixar PNG</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-det-emprestar" onclick="abrirModalEmprestimo()">Emprestar</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-det-devolver" style="display:none;" onclick="devolverItemAtual()">Devolver</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-det-termo" style="display:none;" onclick="imprimirTermoEmprestimo()">Termo</button>
         </div>
-        <div style="display:flex;gap:8px;">
-          <button type="button" class="btn btn-ghost btn-sm" data-i18n="qrImprimir" onclick="imprimirQrDetalhes()">Imprimir Etiqueta</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-ghost btn-sm" data-i18n="qrBaixar" onclick="baixarQrDetalhes()">Baixar PNG</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-i18n="qrImprimir" onclick="imprimirQrDetalhes()">Imprimir</button>
           <button type="button" class="btn btn-sm" data-i18n="fechar" onclick="fecharModais()">Fechar</button>
         </div>
       </div>
@@ -391,6 +413,45 @@
         <div class="modal-actions">
           <button type="button" class="btn btn-ghost btn-sm" data-i18n="cancelar" onclick="fecharModais()">Cancelar</button>
           <button type="submit" class="btn btn-sm" data-i18n="salvar">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EMPRÉSTIMO DE ITEM -->
+  <div class="modal-backdrop" id="modal-emprestimo">
+    <div class="modal-box" style="max-width:440px;">
+      <h3>Emprestar Item</h3>
+      <p class="muted" style="margin-bottom:12px;">Preencha os dados para registrar o empréstimo e gerar o termo imprimível.</p>
+      <form id="form-emprestimo">
+        <input id="emp-para-quem" placeholder="Nome de quem está retirando" required />
+        <input id="emp-contato" placeholder="Contato / Telefone / Setor (opcional)" />
+        <label class="muted" style="font-size:0.78rem;">Previsão de devolução (opcional)</label>
+        <input id="emp-previsao" type="date" />
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost btn-sm" data-i18n="cancelar" onclick="fecharModais()">Cancelar</button>
+          <button type="submit" class="btn btn-sm">Confirmar Empréstimo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: NOVO CHAMADO -->
+  <div class="modal-backdrop" id="modal-chamado">
+    <div class="modal-box" style="max-width:480px;">
+      <h3>Novo Chamado</h3>
+      <form id="form-chamado">
+        <input id="ch-titulo" placeholder="Título do chamado (ex: Projetor sem imagem)" required />
+        <textarea id="ch-desc" rows="4" placeholder="Descreva o problema ou solicitação..."></textarea>
+        <select id="ch-prioridade">
+          <option value="Baixa">Prioridade: Baixa</option>
+          <option value="Media" selected>Prioridade: Média</option>
+          <option value="Alta">Prioridade: Alta</option>
+        </select>
+        <select id="ch-item"><option value="">Sem item vinculado (opcional)</option></select>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost btn-sm" data-i18n="cancelar" onclick="fecharModais()">Cancelar</button>
+          <button type="submit" class="btn btn-sm">Abrir Chamado</button>
         </div>
       </form>
     </div>
@@ -490,6 +551,7 @@
             <input id="cad-item-valor" type="text" inputmode="decimal" data-i18n-placeholder="itemValorPh" placeholder="Valor de aquisição (unit.)" />
             <input id="cad-item-qtd" type="number" min="1" step="1" value="1" data-i18n-placeholder="itemQtdPh" placeholder="Qtd" />
           </div>
+          <input id="cad-item-img" placeholder="URL da imagem do item (opcional)" />
         </div>
         <div class="modal-actions">
           <button type="button" class="btn btn-ghost btn-sm" data-i18n="cancelar" onclick="fecharModais()">Cancelar</button>
@@ -598,7 +660,7 @@
     const MAP_META_KEY = 'atlas_mapa_meta';
     const FLOORS_KEY = 'atlas_mapa_andares';
 
-    let ambientes = [], todasLocalizacoes = [], todosItens = [], todasAnotacoes = [];
+    let ambientes = [], todasLocalizacoes = [], todosItens = [], todasAnotacoes = [], todosChamados = [];
     let ambienteAtivoId = null, modoModalEnv = 'novo', modoCadastro = 'item', notaAtivaId = null, notaSuja = false;
     let currentLang = localStorage.getItem('atlas_lang') || 'pt';
     let andarAtivo = '';
@@ -711,14 +773,18 @@
     }
 
     async function carregarTudo() {
-      const [rAmb, rLoc, rPat, rNotas] = await Promise.all([
+      const [rAmb, rLoc, rPat, rNotas, rCh] = await Promise.all([
         fetch('/api/ambientes').then(r => r.json()).catch(() => ({ dados: [] })),
         fetch('/api/localizacoes').then(r => r.json()).catch(() => ({ dados: [] })),
         fetch('/api/patrimonio').then(r => r.json()).catch(() => ({ dados: [] })),
-        fetch('/api/anotacoes').then(r => r.json()).catch(() => [])
+        fetch('/api/anotacoes').then(r => r.json()).catch(() => []),
+        fetch('/api/chamados').then(r => r.json()).catch(() => [])
       ]);
-      ambientes = rAmb.dados || []; todasLocalizacoes = rLoc.dados || [];
-      todosItens = rPat.dados || []; todasAnotacoes = Array.isArray(rNotas) ? rNotas : [];
+      ambientes = rAmb.dados || [];
+      todasLocalizacoes = rLoc.dados || [];
+      todosItens = rPat.dados || [];
+      todasAnotacoes = Array.isArray(rNotas) ? rNotas : [];
+      todosChamados = Array.isArray(rCh) ? rCh : [];
       renderDeck(); atualizarFiltrosAdmin();
       if (ambienteAtivoId && ambientes.some(a => a.id === ambienteAtivoId)) renderWorkspace();
 
@@ -833,7 +899,7 @@
     }
 
     function exportarBackupCompleto() {
-      const backup = { versao: '1.0.0', data: new Date().toISOString(), ambientes, localizacoes: todasLocalizacoes, patrimonio: todosItens, anotacoes: todasAnotacoes };
+      const backup = { versao: '1.0.0', data: new Date().toISOString(), ambientes, localizacoes: todasLocalizacoes, patrimonio: todosItens, anotacoes: todasAnotacoes, chamados: todosChamados };
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })); a.download = 'atlas_backup_completo.json'; a.click();
     }
     async function restaurarBackupCompleto(e) {
@@ -893,7 +959,24 @@
       }
       if (modoCadastro === 'item' || modoCadastro === 'ambos') {
         const qtd = Math.max(1, parseInt(document.getElementById('cad-item-qtd').value, 10) || 1);
-        await fetch('/api/patrimonio', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codigoTombamento: document.getElementById('cad-item-tomb').value.trim(), nome: document.getElementById('cad-item-nome').value.trim(), categoria: document.getElementById('cad-item-cat').value.trim() || 'Geral', localizacaoId: locId, status: 'Disponivel', especificacoes: { valorEstimado: parseValorBR(document.getElementById('cad-item-valor').value) || null, quantidade: qtd } }) });
+        const imgUrl = document.getElementById('cad-item-img')?.value.trim() || null;
+        await fetch('/api/patrimonio', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            codigoTombamento: document.getElementById('cad-item-tomb').value.trim(),
+            nome: document.getElementById('cad-item-nome').value.trim(),
+            categoria: document.getElementById('cad-item-cat').value.trim() || 'Geral',
+            localizacaoId: locId,
+            status: 'Disponivel',
+            imagemUrl: imgUrl,
+            especificacoes: {
+              valorEstimado: parseValorBR(document.getElementById('cad-item-valor').value) || null,
+              quantidade: qtd,
+              imagemUrl: imgUrl
+            }
+          })
+        });
       }
       fecharModais(); await carregarTudo();
     };
@@ -997,7 +1080,7 @@
       atualizarFiltroCategorias();
       const qrSel = document.getElementById('qr-item-select');
       if (qrSel) qrSel.innerHTML = `<option value="">—</option>` + itensDoAmb().map(i => `<option value="${i.id}">${i.nome} (${i.codigoTombamento || '-'})</option>`).join('');
-      renderPatrimonio(); renderNotasPaginas(); renderMapa();
+      renderPatrimonio(); renderNotasPaginas(); renderMapa(); renderChamados();
     }
 
     function renderPatrimonio() {
@@ -1255,7 +1338,7 @@
       setorSelecionadoId = null; await carregarTudo();
     }
 
-    // ===== DETALHES DO ITEM + EDIÇÃO + QR CODE =====
+    // ===== DETALHES DO ITEM + EDIÇÃO + EMPRÉSTIMO + QR CODE =====
     function abrirDetalhesItem(id) {
       const item = todosItens.find(i => i.id === id); if (!item) return;
       itemDetalheId = id;
@@ -1269,6 +1352,12 @@
       const imgUrl = item.imagemUrl || item.fotoUrl || item.especificacoes?.imagemUrl || '';
       const imgWrap = document.getElementById('det-item-img-wrap');
       if (imgUrl) { document.getElementById('det-item-img').src = imgUrl; imgWrap.style.display = 'block'; } else imgWrap.style.display = 'none';
+
+      const emprestado = (item.status || '').toLowerCase() === 'emprestado' || item.emprestimo?.ativo;
+      document.getElementById('btn-det-emprestar').style.display = emprestado ? 'none' : 'inline-flex';
+      document.getElementById('btn-det-devolver').style.display = emprestado ? 'inline-flex' : 'none';
+      document.getElementById('btn-det-termo').style.display = emprestado ? 'inline-flex' : 'none';
+
       abrirModal('modal-item-detalhes');
       if (typeof QRCode !== 'undefined') {
         const url = `${window.location.origin}/?item=${encodeURIComponent(item.codigoTombamento || item.id)}`;
@@ -1346,6 +1435,149 @@
       w.document.close();
     }
 
+    // ===== EMPRÉSTIMO + TERMO IMPRIMÍVEL =====
+    function abrirModalEmprestimo() {
+      document.getElementById('form-emprestimo').reset();
+      abrirModal('modal-emprestimo');
+    }
+    document.getElementById('form-emprestimo').onsubmit = async (e) => {
+      e.preventDefault();
+      if (!itemDetalheId) return;
+      const prev = document.getElementById('emp-previsao').value;
+      await fetch(`/api/patrimonio/${itemDetalheId}/emprestar`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          paraQuem: document.getElementById('emp-para-quem').value.trim(),
+          contato: document.getElementById('emp-contato').value.trim() || null,
+          previsaoDevolucao: prev ? new Date(prev + 'T18:00:00').toISOString() : null
+        })
+      });
+      fecharModais();
+      await carregarTudo();
+      setTimeout(() => { abrirDetalhesItem(itemDetalheId); imprimirTermoEmprestimo(); }, 120);
+    };
+
+    async function devolverItemAtual() {
+      if (!itemDetalheId) return;
+      await fetch(`/api/patrimonio/${itemDetalheId}/devolver`, { method: 'POST' });
+      fecharModais();
+      await carregarTudo();
+    }
+
+    function imprimirTermoEmprestimo() {
+      const item = todosItens.find(i => i.id === itemDetalheId);
+      if (!item) return;
+      const emp = item.emprestimo || {};
+      const dataSaida = emp.dataSaida ? new Date(emp.dataSaida).toLocaleString('pt-BR') : new Date().toLocaleString('pt-BR');
+      const prev = emp.previsaoDevolucao ? new Date(emp.previsaoDevolucao).toLocaleDateString('pt-BR') : 'Não definida';
+      const w = window.open('', '_blank', 'width=720,height=640');
+      if (!w) return;
+      w.document.write(`
+        <html><head><title>Termo de Empréstimo — ${item.nome}</title>
+        <style>body{font-family:Arial,sans-serif;padding:40px;color:#111;line-height:1.6;}h1{border-bottom:2px solid #8b5a2b;padding-bottom:8px;font-size:20px;}.box{border:1px solid #ccc;padding:16px;border-radius:8px;margin:20px 0;}.sig{margin-top:60px;display:flex;justify-content:space-between;gap:40px;}.sig div{flex:1;border-top:1px solid #111;text-align:center;padding-top:6px;font-size:13px;}</style>
+        </head><body onload="window.print();">
+        <h1>TERMO DE RESPONSABILIDADE E EMPRÉSTIMO — ATLAS</h1>
+        <p>Declaro ter recebido em empréstimo o bem patrimonial descrito abaixo, comprometendo-me a zelar pela sua integridade e devolvê-lo na data prevista.</p>
+        <div class="box">
+          <p><strong>Item:</strong> ${item.nome}</p>
+          <p><strong>Tombamento / Código:</strong> ${item.codigoTombamento || '-'}</p>
+          <p><strong>Retirado por:</strong> ${emp.paraQuem || '-'}</p>
+          <p><strong>Contato / Setor:</strong> ${emp.contato || '-'}</p>
+          <p><strong>Data de Saída:</strong> ${dataSaida}</p>
+          <p><strong>Previsão de Devolução:</strong> ${prev}</p>
+        </div>
+        <div class="sig"><div>Assinatura do Responsável pela Entrega</div><div>Assinatura de quem Retirou</div></div>
+        </body></html>`);
+      w.document.close();
+    }
+
+    // ===== CHAMADOS =====
+    function abrirModalNovoChamado() {
+      document.getElementById('form-chamado').reset();
+      const sel = document.getElementById('ch-item');
+      sel.innerHTML = `<option value="">Sem item vinculado (opcional)</option>` + itensDoAmb().map(i => `<option value="${i.id}">${i.nome} (${i.codigoTombamento || '-'})</option>`).join('');
+      abrirModal('modal-chamado');
+    }
+    document.getElementById('form-chamado').onsubmit = async (e) => {
+      e.preventDefault();
+      await fetch('/api/chamados', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          titulo: document.getElementById('ch-titulo').value.trim(),
+          descricao: document.getElementById('ch-desc').value.trim(),
+          prioridade: document.getElementById('ch-prioridade').value,
+          itemId: document.getElementById('ch-item').value || null
+        })
+      });
+      fecharModais();
+      await carregarTudo();
+    };
+    async function concluirChamado(id) {
+      const ch = todosChamados.find(c => c.id === id);
+      if (!ch) return;
+      await fetch(`/api/chamados/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...ch, status: ch.status === 'Concluido' ? 'Aberto' : 'Concluido' })
+      });
+      await carregarTudo();
+    }
+    function renderChamados() {
+      const grid = document.getElementById('grid-chamados');
+      if (!grid) return;
+      grid.innerHTML = todosChamados.length ? todosChamados.map(c => {
+        const item = todosItens.find(i => i.id === c.itemId);
+        return `
+          <article class="pat-card liquid-glass" style="cursor:default;">
+            <div class="pat-head">
+              <div>
+                <strong>${c.titulo || 'Chamado'}</strong>
+                <div class="muted">${c.prioridade || 'Media'}${item ? ' • ' + item.nome : ''}</div>
+              </div>
+              <span class="pill">${c.status || 'Aberto'}</span>
+            </div>
+            <p class="muted" style="margin:8px 0;">${c.descricao || ''}</p>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="concluirChamado('${c.id}')">${c.status === 'Concluido' ? 'Reabrir' : 'Concluir'}</button>
+          </article>`;
+      }).join('') : `<div class="muted">Nenhum chamado registrado ainda.</div>`;
+    }
+
+    // ===== IMPORTAÇÃO DE ITENS VIA CSV =====
+    async function importarItensCSV(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      const texto = await f.text();
+      const linhas = texto.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (linhas.length < 2) { alert('CSV vazio ou sem dados.'); e.target.value = ''; return; }
+      const sep = linhas[0].includes(';') ? ';' : ',';
+      let importados = 0;
+      for (let idx = 1; idx < linhas.length; idx++) {
+        const cols = linhas[idx].split(sep).map(c => c.trim().replace(/^"|"$/g, ''));
+        if (!cols[1] && !cols[0]) continue;
+        await fetch('/api/patrimonio', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            codigoTombamento: cols[0] || `CSV-${idx}`,
+            nome: cols[1] || cols[0],
+            categoria: cols[2] || 'Geral',
+            status: cols[3] || 'Disponivel',
+            localizacaoId: document.getElementById('filtro-setor').value || null,
+            especificacoes: {
+              valorEstimado: parseValorBR(cols[4]) || null,
+              quantidade: Math.max(1, parseInt(cols[5], 10) || 1)
+            }
+          })
+        });
+        importados++;
+      }
+      alert(`${importados} item(ns) importado(s) com sucesso!`);
+      e.target.value = '';
+      await carregarTudo();
+    }
+
     // ===== GERADOR DE QR CODE =====
     function preencherQrComItem() {
       const item = itensDoAmb().find(i => i.id === document.getElementById('qr-item-select').value); if (!item) return;
@@ -1383,6 +1615,9 @@
       w.document.close();
     }
 
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
     aplicarIdioma(currentLang);
     carregarTudo();
   </script>

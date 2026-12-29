@@ -4,10 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Atlas</title>
-  <link rel="stylesheet" href="/styles.css?v=12" />
-  <script src="/i18n.js?v=4"></script>
+  <link rel="stylesheet" href="/styles.css?v=14" />
+  <script src="/i18n.js?v=6"></script>
+  <script src="/qrcode.min.js"></script>
 </head>
 <body>
+  <div id="theme-fade" class="theme-fade-overlay"></div>
   <canvas id="fire-canvas"></canvas>
 
   <!-- CABEÇALHO -->
@@ -43,7 +45,7 @@
     </button>
 
     <div class="scroll-drawer scroll-right">
-      <button class="nav-text-link" type="button" id="btn-tema" onclick="toggleTema()">Modo Claro</button>
+      <button class="nav-text-link" type="button" id="btn-tema" onclick="toggleTema()">Modo Escuro</button>
       <div class="lang-dropdown" id="lang-dropdown">
         <button type="button" class="lang-trigger" id="lang-trigger" onclick="toggleLangMenu(event)"></button>
         <div class="lang-menu" id="lang-menu"></div>
@@ -57,7 +59,7 @@
   </header>
 
   <div class="page-canvas">
-    <!-- BARRA SUPERIOR (SOME AO ENTRAR EM UM AMBIENTE) -->
+    <!-- BARRA SUPERIOR -->
     <nav class="top-subnav" id="top-subnav">
       <div class="subnav-links">
         <button class="subnav-link active" type="button" id="sn-amb" data-i18n="ambientes" onclick="mostrarSecaoHome('ambientes')">Ambientes</button>
@@ -102,9 +104,7 @@
               <input id="input-backup" type="file" accept=".json" style="display:none;" onchange="restaurarBackupCompleto(event)" />
             </div>
           </div>
-
           <div class="stats-grid" id="adm-stats"></div>
-
           <div class="filter-bar">
             <select id="adm-env" onchange="atualizarFiltrosAdmin()"><option value="">Todos os ambientes</option></select>
             <select id="adm-setor" onchange="renderTabelaAdmin()"><option value="">Todos os setores</option></select>
@@ -129,15 +129,18 @@
         </div>
 
         <div class="tabs">
-          <button class="tab-btn active" data-i18n="tabPatrimonio" onclick="openTab('patrimonio', this)">Patrimônio & Itens</button>
+          <button class="tab-btn active" id="btn-tab-patrimonio" data-i18n="tabPatrimonio" onclick="openTab('patrimonio', this)">Patrimônio & Itens</button>
           <button class="tab-btn" data-i18n="tabAnotacoes" onclick="openTab('anotacoes', this)">Anotações (Páginas)</button>
           <button class="tab-btn" data-i18n="tabMapa" onclick="openTab('mapa', this)">Setores & Mapa</button>
+          <button class="tab-btn" data-i18n="tabQrCode" onclick="openTab('qrcode', this)">QR Code</button>
         </div>
 
+        <!-- ABA: PATRIMÔNIO & ITENS -->
         <div id="tab-patrimonio" class="tab-panel active">
           <div class="filter-bar">
             <input id="busca-pat" data-i18n-placeholder="buscarPatPlaceholder" placeholder="Buscar por nome ou nº..." oninput="renderPatrimonio()" />
-            <select id="filtro-setor" onchange="renderPatrimonio()"><option value="">Todos os setores</option></select>
+            <select id="filtro-setor" onchange="atualizarFiltroCategorias(); renderPatrimonio()"><option value="">Todos os setores</option></select>
+            <select id="filtro-categoria" onchange="renderPatrimonio()"><option value="">Todas as categorias</option></select>
             <button class="btn btn-sm" type="button" data-i18n="novoSetor" onclick="abrirModalCadastroRapido('setor')">+ Novo Setor</button>
             <button class="btn btn-sm" type="button" data-i18n="novoItem" onclick="abrirModalCadastroRapido('item')">+ Novo Item</button>
             <button class="btn btn-sm" type="button" data-i18n="setorEItem" onclick="abrirModalCadastroRapido('ambos')">+ Setor + Item</button>
@@ -145,6 +148,7 @@
           <div id="grid-patrimonio" class="grid-2"></div>
         </div>
 
+        <!-- ABA: ANOTAÇÕES -->
         <div id="tab-anotacoes" class="tab-panel">
           <div class="card liquid-glass">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
@@ -167,17 +171,63 @@
           </div>
         </div>
 
+        <!-- ABA: MAPA INTERATIVO DE SETORES -->
         <div id="tab-mapa" class="tab-panel">
           <div class="card liquid-glass">
-            <div class="map-viewport"><div class="map-canvas" id="map-canvas"></div></div>
-            <div class="map-drawer" id="map-drawer"><span class="muted" data-i18n="mapaDica">Clique em um setor no mapa.</span></div>
+            <div class="map-toolbar">
+              <div class="floor-tabs" id="floor-tabs"></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <label class="map-size-bar" title="Ajustar altura da área do mapa">
+                  <span>Altura:</span>
+                  <input type="range" id="map-height-slider" min="380" max="900" step="20" value="470" oninput="ajustarAlturaMapa(this.value)" />
+                  <span id="map-height-val">470px</span>
+                </label>
+                <button class="btn btn-ghost btn-sm" type="button" data-i18n="organizarGrade" onclick="organizarGradeMapa()">Organizar Grade</button>
+                <button class="btn btn-ghost btn-sm" type="button" data-i18n="novoAndar" onclick="criarNovoAndar()">+ Andar</button>
+                <button class="btn btn-sm" type="button" data-i18n="novoSetor" onclick="abrirModalCadastroRapido('setor')">+ Novo Setor</button>
+              </div>
+            </div>
+            <div class="map-layout">
+              <div class="map-viewport" id="map-viewport">
+                <div class="map-canvas" id="map-canvas"></div>
+              </div>
+              <aside class="map-drawer" id="map-drawer">
+                <p class="muted" data-i18n="mapaDica">Arraste os setores para organizar ou clique em um bloco para editar.</p>
+              </aside>
+            </div>
+          </div>
+        </div>
+
+        <!-- ABA: QR CODE -->
+        <div id="tab-qrcode" class="tab-panel">
+          <div class="card liquid-glass">
+            <h3 data-i18n="qrTitulo" style="margin:0 0 4px 0;">Gerador de QR Code</h3>
+            <p class="muted" data-i18n="qrSub" style="margin-bottom:14px;">Gere etiquetas com nome ou número de série para imprimir ou baixar.</p>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;align-items:start;">
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <label class="muted" data-i18n="qrItemSelect">Preencher com um item do ambiente (opcional)</label>
+                <select id="qr-item-select" onchange="preencherQrComItem()"><option value="">—</option></select>
+                <label class="muted" data-i18n="qrConteudoLabel">Conteúdo / Link / Código</label>
+                <input id="qr-conteudo" data-i18n-placeholder="qrConteudoPh" placeholder="Ex: AT-001 ou http://..." />
+                <label class="muted" data-i18n="qrEtiquetaLabel">Texto da etiqueta (nome ou nº de série)</label>
+                <input id="qr-etiqueta" data-i18n-placeholder="qrEtiquetaPh" placeholder="Ex: Notebook Dell — S/N 12345" />
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+                  <button class="btn btn-sm" type="button" data-i18n="qrGerar" onclick="gerarEtiquetaQR()">Gerar QR Code</button>
+                  <button class="btn btn-ghost btn-sm" type="button" data-i18n="qrBaixar" onclick="baixarEtiquetaQR()">Baixar PNG</button>
+                  <button class="btn btn-ghost btn-sm" type="button" data-i18n="qrImprimir" onclick="imprimirEtiquetaQR()">Imprimir Etiqueta</button>
+                </div>
+              </div>
+              <div style="display:flex;justify-content:center;align-items:center;padding:16px;background:rgba(255,255,255,0.06);border-radius:12px;">
+                <canvas id="qr-canvas-final" width="280" height="330" style="background:#fff;border-radius:8px;max-width:100%;"></canvas>
+              </div>
+            </div>
           </div>
         </div>
       </section>
     </main>
   </div>
 
-  <!-- ===== FULLSCREEN: SOBRE (BLOCO ÚNICO EM TEXTO CORRIDO) ===== -->
+  <!-- ===== FULLSCREEN: SOBRE ===== -->
   <div class="fullscreen-overlay" id="overlay-sobre">
     <div class="fs-header">
       <button class="hdr-circle-btn" type="button" onclick="fecharOverlays()" title="Voltar"><span style="font-size:1.25rem;font-weight:700;">←</span></button>
@@ -191,29 +241,26 @@
         <h1 data-i18n="sobreTitulo">Sobre o Atlas</h1>
         <p data-i18n="sobreSub">História, propósito, guia completo de uso e inspirações.</p>
       </div>
-
       <article class="sobre-single-sheet liquid-glass">
         <h2 data-i18n="sobreH1">História e Propósito</h2>
-        <p data-i18n="sobreP1">O Atlas nasceu com um objetivo direto: oferecer uma ferramenta gratuita, leve, offline-first e visualmente agradável para organizar bens, setores e anotações sem depender de servidores externos ou mensalidades. Todos os seus registros ficam salvos localmente no seu próprio computador, no arquivo atlas.db, garantindo privacidade, velocidade e autonomia total.</p>
-
+        <p data-i18n="sobreP1">O Atlas nasceu com um objetivo direto: oferecer uma ferramenta gratuita, leve, offline-first e visualmente agradável para organizar bens, setores e anotações.</p>
         <h2 data-i18n="sobreH2">Como Usar o Atlas (Passo a Passo)</h2>
         <ol>
           <li data-i18n="como1">Crie seu primeiro Ambiente na tela inicial clicando em + Criar Ambiente.</li>
-          <li data-i18n="como2">Organize em Setores e Itens clicando no card para entrar no ambiente.</li>
+          <li data-i18n="como2">Organize em Setores, Categorias e Itens dentro da aba Patrimônio & Itens.</li>
           <li data-i18n="como3">Registre tudo no Caderno de Anotações por data e título.</li>
-          <li data-i18n="como4">Visualize no Mapa e Exporte em Excel (.xls) ou JSON.</li>
+          <li data-i18n="como4">Arraste os blocos por andar no Mapa de Setores e exporte em Excel (.xls) ou JSON.</li>
           <li data-i18n="como5">Pesquise no Programa Todo pela aba Administração.</li>
           <li data-i18n="como6">Lixeira segura com 15 dias para restauração.</li>
         </ol>
-
         <h2 data-i18n="sobreH3">Acesso Remoto, Easter Egg e Inspirações</h2>
         <p data-i18n="sobreP2">Pelo botão Configurar Acesso Remoto na tela inicial, você pode definir a porta local e o acesso LAN/Wi-Fi.</p>
-        <p data-i18n="sobreP3">A identidade visual do Atlas combina a sobriedade da arquitetura clássica romana com liquid glass e textura de pergaminho.</p>
+        <p data-i18n="sobreP3">A identidade visual do Atlas combina a arquitetura clássica romana com liquid glass e textura de pergaminho.</p>
       </article>
     </div>
   </div>
 
-  <!-- ===== FULLSCREEN: AUTOR (COLISEU + PERGAMINHO) ===== -->
+  <!-- ===== FULLSCREEN: AUTOR ===== -->
   <div class="fullscreen-overlay" id="overlay-autor">
     <div class="fs-header">
       <button class="hdr-circle-btn" type="button" onclick="fecharOverlays()" title="Voltar"><span style="font-size:1.25rem;font-weight:700;">←</span></button>
@@ -266,21 +313,101 @@
         <p data-i18n="ferramentasSub">Ecossistema de utilitários e projetos integráveis ao Atlas.</p>
       </div>
       <div class="topic-grid">
-        <div class="tool-card tool-fire liquid-glass">
+        <div class="tool-card tool-chama">
           <div>
-            <h3 style="font-family:'Cinzel',Georgia,serif;font-size:1.3rem;">Chama</h3>
-            <p class="muted" data-i18n="chamaDesc" style="color:#fde68a;margin-top:6px;">Gerador rápido de QR Codes e etiquetas para patrimônio e acesso móvel.</p>
+            <h3 style="font-family:'Cinzel',Georgia,serif;font-size:1.35rem;">Chama</h3>
+            <p class="tool-desc" data-i18n="chamaDesc" style="margin-top:6px;">Gerador rápido de QR Codes e etiquetas para patrimônio e acesso móvel.</p>
           </div>
-          <button class="btn btn-sm" type="button" data-i18n="acessarFerramenta" onclick="alert('Configure o link oficial da ferramenta Chama.')">Acessar Ferramenta</button>
+          <a class="btn btn-sm" id="link-tool-chama" data-i18n="acessarFerramenta" href="#" target="_blank" rel="noopener">Acessar Ferramenta</a>
         </div>
-        <div class="tool-card tool-soon liquid-glass">
+        <div class="tool-card tool-gavea">
           <div>
-            <h3 style="font-family:'Cinzel',Georgia,serif;color:var(--gold-bright);" data-i18n="emBreve">Em breve</h3>
-            <p class="muted" data-i18n="emBreveDesc" style="margin-top:6px;">Nova ferramenta em desenvolvimento para o ecossistema.</p>
+            <h3 style="font-family:'Cinzel',Georgia,serif;font-size:1.35rem;">Gávea</h3>
+            <p class="tool-desc" data-i18n="gaveaDesc" style="margin-top:6px;">Monitoramento e gestão ambiental com visual limpo inspirado na natureza.</p>
           </div>
-          <span class="pill" data-i18n="emBreve">Em breve</span>
+          <a class="btn btn-sm" id="link-tool-gavea" data-i18n="acessarFerramenta" href="#" target="_blank" rel="noopener">Acessar Ferramenta</a>
+        </div>
+        <div class="tool-card tool-gest">
+          <div>
+            <h3 style="font-family:'Cinzel',Georgia,serif;font-size:1.35rem;">GestaoProjetos</h3>
+            <p class="tool-desc" data-i18n="gestProjDesc" style="margin-top:6px;">Organização de demandas, cronogramas e projetos com foco em produtividade.</p>
+          </div>
+          <a class="btn btn-sm" id="link-tool-gest" data-i18n="acessarFerramenta" href="#" target="_blank" rel="noopener">Acessar Ferramenta</a>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL: DETALHES DO ITEM (COM FOTO, QR CODE E BOTÃO EDITAR) -->
+  <div class="modal-backdrop" id="modal-item-detalhes">
+    <div class="modal-box" style="max-width:460px;">
+      <div style="display:flex;justify-content:space-between;align-items:start;gap:10px;margin-bottom:10px;">
+        <div>
+          <h3 id="det-item-nome" style="margin:0;">Item</h3>
+          <span class="muted" id="det-item-meta"></span>
+        </div>
+        <span class="pill" id="det-item-status">Disponível</span>
+      </div>
+      <div id="det-item-img-wrap" style="display:none;margin-bottom:12px;text-align:center;">
+        <img id="det-item-img" src="" alt="Foto do item" style="max-width:100%;max-height:190px;border-radius:10px;object-fit:cover;border:1px solid var(--glass-border);" />
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;padding:12px;background:rgba(255,255,255,0.06);border-radius:10px;margin-bottom:12px;">
+        <canvas id="det-qr-canvas" width="220" height="260" style="background:#fff;border-radius:8px;max-width:100%;"></canvas>
+      </div>
+      <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap;">
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-ghost btn-sm" data-i18n="editar" onclick="abrirEdicaoItemAtual()">Editar</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-i18n="qrBaixar" onclick="baixarQrDetalhes()">Baixar PNG</button>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-ghost btn-sm" data-i18n="qrImprimir" onclick="imprimirQrDetalhes()">Imprimir Etiqueta</button>
+          <button type="button" class="btn btn-sm" data-i18n="fechar" onclick="fecharModais()">Fechar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDITAR ITEM -->
+  <div class="modal-backdrop" id="modal-editar-item">
+    <div class="modal-box" style="max-width:500px;">
+      <h3 data-i18n="editar">Editar Item</h3>
+      <form id="form-editar-item">
+        <input id="edit-item-id" type="hidden" />
+        <input id="edit-item-tomb" data-i18n-placeholder="itemTombPh" placeholder="Nº / Tombamento" />
+        <input id="edit-item-nome" data-i18n-placeholder="itemNomePh" placeholder="Nome do item" required />
+        <input id="edit-item-cat" list="lista-categorias-setor" data-i18n-placeholder="itemCatPh" placeholder="Categoria" />
+        <select id="edit-item-loc"></select>
+        <select id="edit-item-status">
+          <option value="Disponivel">Disponível</option>
+          <option value="Emprestado">Emprestado</option>
+          <option value="Manutencao">Manutenção</option>
+          <option value="Baixado">Baixado</option>
+        </select>
+        <div style="display:grid;grid-template-columns:1fr 110px;gap:8px;">
+          <input id="edit-item-valor" type="text" inputmode="decimal" data-i18n-placeholder="itemValorPh" placeholder="Valor de aquisição (unit.)" />
+          <input id="edit-item-qtd" type="number" min="1" step="1" data-i18n-placeholder="itemQtdPh" placeholder="Qtd" />
+        </div>
+        <input id="edit-item-img" placeholder="URL da imagem do item (opcional)" />
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost btn-sm" data-i18n="cancelar" onclick="fecharModais()">Cancelar</button>
+          <button type="submit" class="btn btn-sm" data-i18n="salvar">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: NOVO ANDAR -->
+  <div class="modal-backdrop" id="modal-novo-andar">
+    <div class="modal-box" style="max-width:420px;">
+      <h3 data-i18n="novoAndar">Novo Andar</h3>
+      <p class="muted" style="margin-bottom:12px;" data-i18n="andarPrompt">Nome do novo andar (ex: 1º Andar, Subsolo):</p>
+      <form id="form-novo-andar">
+        <input id="input-novo-andar" placeholder="Ex: 1º Andar, Subsolo..." required />
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost btn-sm" data-i18n="cancelar" onclick="fecharModais()">Cancelar</button>
+          <button type="submit" class="btn btn-sm" data-i18n="salvar">Salvar</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -301,11 +428,11 @@
     </div>
   </div>
 
-  <!-- MODAL: VERSÃO / DOWNLOAD DO .EXE -->
+  <!-- MODAL: VERSÃO -->
   <div class="modal-backdrop" id="modal-versao">
     <div class="modal-box">
       <h3>Atlas v1.0.0</h3>
-      <p class="muted" data-i18n="versaoDesc" style="margin-bottom:12px;">Versão atual offline-first com LiteDB embarcado, cards personalizáveis, caderno de anotações em páginas e 14 idiomas.</p>
+      <p class="muted" data-i18n="versaoDesc" style="margin-bottom:12px;">Versão atual offline-first com LiteDB embarcado, cards personalizáveis, mapa interativo e 14 idiomas.</p>
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost btn-sm" data-i18n="fechar" onclick="fecharModais()">Fechar</button>
         <a class="btn btn-sm" id="link-download-exe" data-i18n="paginaDownload" href="https://github.com/felipemartinsr09/Atlas/releases" target="_blank" rel="noopener">Página de Download (.exe)</a>
@@ -356,9 +483,13 @@
           <p class="muted" data-i18n="itemPatrimonio" style="margin-bottom:6px;">Item de Patrimônio</p>
           <input id="cad-item-tomb" data-i18n-placeholder="itemTombPh" placeholder="Nº / Tombamento (ex: AT-001)" />
           <input id="cad-item-nome" data-i18n-placeholder="itemNomePh" placeholder="Nome do item" />
-          <input id="cad-item-cat" data-i18n-placeholder="itemCatPh" placeholder="Categoria / Função" />
-          <select id="cad-item-loc"><option value="">Sem setor definido (opcional)</option></select>
-          <input id="cad-item-valor" type="number" step="0.01" data-i18n-placeholder="itemValorPh" placeholder="Valor estimado (R$)" />
+          <input id="cad-item-cat" list="lista-categorias-setor" data-i18n-placeholder="itemCatPh" placeholder="Categoria (ex: Cabos, PCs, Servidores)" />
+          <datalist id="lista-categorias-setor"></datalist>
+          <select id="cad-item-loc" onchange="atualizarDatalistCategorias()"><option value="">Sem setor definido (opcional)</option></select>
+          <div style="display:grid;grid-template-columns:1fr 110px;gap:8px;">
+            <input id="cad-item-valor" type="text" inputmode="decimal" data-i18n-placeholder="itemValorPh" placeholder="Valor de aquisição (unit.)" />
+            <input id="cad-item-qtd" type="number" min="1" step="1" value="1" data-i18n-placeholder="itemQtdPh" placeholder="Qtd" />
+          </div>
         </div>
         <div class="modal-actions">
           <button type="button" class="btn btn-ghost btn-sm" data-i18n="cancelar" onclick="fecharModais()">Cancelar</button>
@@ -374,7 +505,7 @@
       <h3 data-i18n="acessoRemoto">Configurar Acesso Remoto</h3>
       <p class="muted" data-i18n="remotoDesc" style="margin-bottom:12px;">Unifique o acesso pela rede interna (LAN) e por dispositivos móveis (Wi-Fi).</p>
       <label class="muted" data-i18n="escopoAcesso">Escopo de acesso</label>
-      <select id="remoto-escopo"><option value="all">Programa todo (todos os ambientes)</option></select>
+      <select id="remoto-escopo"><option value="all">Programa todo</option></select>
       <label class="muted" data-i18n="portaLocal">Porta local</label>
       <input id="remoto-porta" value="5122" />
       <label class="muted" data-i18n="modoAcesso">Modo</label>
@@ -438,10 +569,8 @@
     const DOWNLOAD_URL = 'https://github.com/felipemartinsr09/Atlas/releases';
     document.getElementById('link-download-exe').href = DOWNLOAD_URL;
 
-    // ===== 14 IDIOMAS (CARREGADO DE /i18n.js) =====
     const I18N = window.I18N || {};
     const BASE_PT = I18N.pt || {};
-
     const FLAGS = {
       pt: '<svg viewBox="0 0 20 14"><rect width="20" height="14" fill="#009c3b"/><polygon points="10,2 18,7 10,12 2,7" fill="#ffdf00"/><circle cx="10" cy="7" r="2.8" fill="#002776"/></svg>',
       en: '<svg viewBox="0 0 20 14"><rect width="20" height="14" fill="#b22234"/><rect y="2" width="20" height="2" fill="#fff"/><rect y="6" width="20" height="2" fill="#fff"/><rect y="10" width="20" height="2" fill="#fff"/><rect width="9" height="8" fill="#3c3b6e"/></svg>',
@@ -466,11 +595,30 @@
 
     const TRASH_KEY = 'atlas_env_lixeira';
     const CORES_KEY = 'atlas_env_cores';
+    const MAP_META_KEY = 'atlas_mapa_meta';
+    const FLOORS_KEY = 'atlas_mapa_andares';
+
     let ambientes = [], todasLocalizacoes = [], todosItens = [], todasAnotacoes = [];
     let ambienteAtivoId = null, modoModalEnv = 'novo', modoCadastro = 'item', notaAtivaId = null, notaSuja = false;
     let currentLang = localStorage.getItem('atlas_lang') || 'pt';
+    let andarAtivo = '';
+    let setorSelecionadoId = null;
+    let itemDetalheId = null;
 
     function getDict() { return I18N[currentLang] || BASE_PT; }
+
+    function parseValorBR(v) {
+      if (typeof v === 'number') return isFinite(v) ? v : 0;
+      if (!v) return 0;
+      let s = String(v).trim().replace(/[^\d.,-]/g, '');
+      if (s.includes(',') && s.includes('.')) {
+        s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+      } else if (s.includes(',')) {
+        s = s.replace(',', '.');
+      }
+      const n = parseFloat(s);
+      return isFinite(n) ? n : 0;
+    }
 
     function aplicarIdioma(lang) {
       currentLang = I18N[lang] ? lang : 'pt';
@@ -489,7 +637,7 @@
         `<button type="button" class="lang-option ${k === currentLang ? 'active' : ''}" onclick="aplicarIdioma('${k}'); document.getElementById('lang-dropdown').classList.remove('open');"><span class="flag-dot">${FLAGS[k]}</span><span>${LANG_NAMES[k]}</span></button>`
       ).join('');
       const isLight = document.body.classList.contains('light-mode');
-      document.getElementById('btn-tema').textContent = isLight ? dict.modoEscuro : dict.modoClaro;
+      document.getElementById('btn-tema').textContent = isLight ? dict.modoClaro : dict.modoEscuro;
       renderDeck();
       atualizarFiltrosAdmin();
       if (ambienteAtivoId) renderWorkspace();
@@ -497,27 +645,33 @@
     function toggleLangMenu(e) { e.stopPropagation(); document.getElementById('lang-dropdown').classList.toggle('open'); }
     document.addEventListener('click', () => document.getElementById('lang-dropdown').classList.remove('open'));
 
-    // ===== SUPORTE POR E-MAIL =====
     function enviarEmailSuporte() {
       const assunto = encodeURIComponent(document.getElementById('sup-assunto').value.trim() || 'Suporte — Atlas v1.0.0');
       const corpo = encodeURIComponent((document.getElementById('sup-msg').value.trim() || '') + '\n\n---\nVersão: Atlas v1.0.0');
       window.location.href = `mailto:${SUPORTE_EMAIL}?subject=${assunto}&body=${corpo}`;
       fecharModais();
     }
-    function copiarEmailSuporte() {
-      navigator.clipboard?.writeText(SUPORTE_EMAIL);
-      alert('E-mail copiado: ' + SUPORTE_EMAIL);
-    }
+    function copiarEmailSuporte() { navigator.clipboard?.writeText(SUPORTE_EMAIL); alert('E-mail copiado: ' + SUPORTE_EMAIL); }
 
     function toggleDrawer(lado) {
       const h = document.getElementById('atlas-header');
       if (lado === 'right') { h.classList.remove('open-left'); h.classList.toggle('open-right'); }
       else { h.classList.remove('open-right'); h.classList.toggle('open-left'); }
     }
+
+    // Troca de tema com animação suave
     function toggleTema() {
-      const light = document.body.classList.toggle('light-mode');
-      localStorage.setItem('atlas_tema_v4', light ? 'light' : 'dark');
-      aplicarIdioma(currentLang);
+      const goingLight = !document.body.classList.contains('light-mode');
+      const fade = document.getElementById('theme-fade');
+      if (fade) {
+        fade.className = 'theme-fade-overlay ' + (goingLight ? 'to-light' : 'to-dark');
+        setTimeout(() => { fade.className = 'theme-fade-overlay'; }, 360);
+      }
+      setTimeout(() => {
+        const light = document.body.classList.toggle('light-mode');
+        localStorage.setItem('atlas_tema_v4', light ? 'light' : 'dark');
+        aplicarIdioma(currentLang);
+      }, 90);
     }
     if (localStorage.getItem('atlas_tema_v4') === 'light') document.body.classList.add('light-mode');
 
@@ -526,34 +680,22 @@
     function abrirOverlay(id) { fecharOverlays(); document.getElementById(id).classList.add('open'); }
     function fecharOverlays() { document.querySelectorAll('.fullscreen-overlay').forEach(o => o.classList.remove('open')); }
 
-    // ===== FOGO ONDULADO + BRASAS =====
     function incendiarAtlas() {
       document.body.classList.add('atlas-burning');
-      const canvas = document.getElementById('fire-canvas');
-      const ctx = canvas.getContext('2d');
-      canvas.style.display = 'block';
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-      const W = canvas.width, H = canvas.height;
-      let t = 0, rise = 0;
+      const canvas = document.getElementById('fire-canvas'), ctx = canvas.getContext('2d');
+      canvas.style.display = 'block'; canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+      const W = canvas.width, H = canvas.height; let t = 0, rise = 0;
       const embers = Array.from({ length: 65 }, () => ({ x: Math.random() * W, y: H + Math.random() * H * 0.4, vy: Math.random() * 5 + 3, vx: (Math.random() - 0.5) * 1.6, r: Math.random() * 2.6 + 1, a: Math.random() * 0.8 + 0.2 }));
-
       function drawWave(yOffset, amp, freq, speed, colorTop, colorBot) {
         ctx.beginPath(); ctx.moveTo(0, H);
-        for (let x = 0; x <= W; x += 12) {
-          const n = Math.sin(x * freq + t * speed) * amp + Math.sin(x * freq * 2.3 - t * speed * 1.4) * (amp * 0.45);
-          ctx.lineTo(x, H - yOffset + n);
-        }
+        for (let x = 0; x <= W; x += 12) ctx.lineTo(x, H - yOffset + Math.sin(x * freq + t * speed) * amp + Math.sin(x * freq * 2.3 - t * speed * 1.4) * (amp * 0.45));
         ctx.lineTo(W, H); ctx.closePath();
         const g = ctx.createLinearGradient(0, H - yOffset - amp * 2, 0, H);
-        g.addColorStop(0, colorTop); g.addColorStop(1, colorBot);
-        ctx.fillStyle = g; ctx.fill();
+        g.addColorStop(0, colorTop); g.addColorStop(1, colorBot); ctx.fillStyle = g; ctx.fill();
       }
       function frame() {
-        t += 0.08; rise += 0.013;
-        ctx.clearRect(0, 0, W, H);
-        ctx.fillStyle = `rgba(18, 6, 2, ${Math.min(0.95, rise * 0.9)})`;
-        ctx.fillRect(0, 0, W, H);
+        t += 0.08; rise += 0.013; ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = `rgba(18, 6, 2, ${Math.min(0.95, rise * 0.9)})`; ctx.fillRect(0, 0, W, H);
         const base = Math.min(H * 1.25, H * rise * 1.15);
         drawWave(base * 1.12, 58, 0.012, 1.5, 'rgba(153, 27, 27, 0.75)', 'rgba(15, 5, 2, 0.96)');
         drawWave(base * 0.92, 46, 0.018, 2.2, 'rgba(234, 88, 12, 0.88)', 'rgba(124, 45, 18, 0.95)');
@@ -561,16 +703,13 @@
         for (const e of embers) {
           e.y -= e.vy; e.x += e.vx + Math.sin(t + e.y * 0.02) * 0.6;
           if (e.y < -10) { e.y = H + 20; e.x = Math.random() * W; }
-          ctx.fillStyle = `rgba(254, 240, 138, ${e.a})`;
-          ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = `rgba(254, 240, 138, ${e.a})`; ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
         }
-        if (rise < 1.28) requestAnimationFrame(frame);
-        else window.location.reload();
+        if (rise < 1.28) requestAnimationFrame(frame); else window.location.reload();
       }
       setTimeout(() => requestAnimationFrame(frame), 280);
     }
 
-    // ===== CARREGAR DADOS =====
     async function carregarTudo() {
       const [rAmb, rLoc, rPat, rNotas] = await Promise.all([
         fetch('/api/ambientes').then(r => r.json()).catch(() => ({ dados: [] })),
@@ -578,13 +717,20 @@
         fetch('/api/patrimonio').then(r => r.json()).catch(() => ({ dados: [] })),
         fetch('/api/anotacoes').then(r => r.json()).catch(() => [])
       ]);
-      ambientes = rAmb.dados || [];
-      todasLocalizacoes = rLoc.dados || [];
-      todosItens = rPat.dados || [];
-      todasAnotacoes = Array.isArray(rNotas) ? rNotas : [];
-      renderDeck();
-      atualizarFiltrosAdmin();
+      ambientes = rAmb.dados || []; todasLocalizacoes = rLoc.dados || [];
+      todosItens = rPat.dados || []; todasAnotacoes = Array.isArray(rNotas) ? rNotas : [];
+      renderDeck(); atualizarFiltrosAdmin();
       if (ambienteAtivoId && ambientes.some(a => a.id === ambienteAtivoId)) renderWorkspace();
+
+      const itemParam = new URLSearchParams(window.location.search).get('item');
+      if (itemParam) {
+        const alvo = todosItens.find(i => i.id === itemParam || i.codigoTombamento === itemParam);
+        if (alvo) {
+          const loc = todasLocalizacoes.find(l => l.id === alvo.localizacaoId);
+          if (loc && loc.ambienteId) entrarNoAmbiente(loc.ambienteId);
+          setTimeout(() => abrirDetalhesItem(alvo.id), 120);
+        }
+      }
     }
 
     function mostrarSecaoHome(secao) {
@@ -597,7 +743,8 @@
     }
 
     function entrarNoAmbiente(id) {
-      ambienteAtivoId = id;
+      ambienteAtivoId = id; setorSelecionadoId = null;
+      const andares = obterAndaresEnv(id); andarAtivo = andares[0];
       document.getElementById('atlas-header').classList.add('in-workspace');
       document.getElementById('top-subnav').style.display = 'none';
       document.getElementById('view-ambientes').style.display = 'none';
@@ -609,28 +756,21 @@
     }
     function voltarParaAmbientes() {
       if (notaSuja && !confirm('Existem alterações não salvas nas anotações. Deseja sair mesmo assim?')) return;
-      notaSuja = false;
-      ambienteAtivoId = null;
+      notaSuja = false; ambienteAtivoId = null;
       document.getElementById('atlas-header').classList.remove('in-workspace');
       document.getElementById('top-subnav').style.display = 'flex';
       document.getElementById('view-workspace').style.display = 'none';
       document.getElementById('hdr-back').style.display = 'none';
       document.getElementById('hdr-trash').style.display = 'none';
-      mostrarSecaoHome('ambientes');
-      renderDeck();
+      mostrarSecaoHome('ambientes'); renderDeck();
     }
 
     function renderDeck() {
-      const empty = document.getElementById('empty-state');
-      const wrap = document.getElementById('deck-wrap');
+      const empty = document.getElementById('empty-state'), wrap = document.getElementById('deck-wrap');
       if (!ambientes.length) { empty.style.display = 'block'; wrap.style.display = 'none'; return; }
       empty.style.display = 'none'; wrap.style.display = 'block';
       const dict = getDict();
-      const tipoMap = {
-        'Residencial': dict.tipoResidencial,
-        'Setor Público': dict.tipoPublico,
-        'Empresa': dict.tipoEmpresa
-      };
+      const tipoMap = { 'Residencial': dict.tipoResidencial, 'Setor Público': dict.tipoPublico, 'Empresa': dict.tipoEmpresa };
       const cores = JSON.parse(localStorage.getItem(CORES_KEY) || '{}');
       document.getElementById('env-deck').innerHTML = ambientes.map(a => {
         const locs = todasLocalizacoes.filter(l => l.ambienteId === a.id);
@@ -638,12 +778,11 @@
         const itens = todosItens.filter(i => i.localizacaoId && ids.has(i.localizacaoId));
         const tema = cores[a.id] || 'terracota';
         const bgHtml = a.plantaUrl ? `<div class="env-card-bg" style="background-image:url('${a.plantaUrl}');"></div>` : '';
-        const tipoTraduzido = tipoMap[a.tipo] || a.tipo || dict.tipoResidencial;
         return `
           <article class="env-card" data-tema="${tema}" onclick="entrarNoAmbiente('${a.id}')">
             ${bgHtml}
             <div class="env-card-content">
-              <span class="env-card-badge">${tipoTraduzido}</span>
+              <span class="env-card-badge">${tipoMap[a.tipo] || a.tipo || dict.tipoResidencial}</span>
               <div>
                 <div class="env-card-title">${a.nome}</div>
                 <div class="env-card-stats">${locs.length} ${dict.setorPlural} • ${itens.length} ${dict.itemPlural}</div>
@@ -657,24 +796,23 @@
       }).join('');
     }
 
-    // ===== ADMINISTRAÇÃO GLOBAL + BACKUP =====
     function atualizarFiltrosAdmin() {
       const dict = getDict();
-      const valorTotal = todosItens.reduce((acc, i) => acc + (parseFloat(i.especificacoes?.valorEstimado) || 0), 0);
+      const valorTotal = todosItens.filter(i => !i.excluido).reduce((acc, i) => {
+        const unit = parseValorBR(i.especificacoes?.valorEstimado ?? i.valorEstimado ?? i.valor);
+        const qtd = Math.max(1, parseInt(i.especificacoes?.quantidade ?? i.quantidade ?? 1, 10) || 1);
+        return acc + (unit * qtd);
+      }, 0);
       document.getElementById('adm-stats').innerHTML = `
         <div class="stat-tile"><div class="stat-label">${dict.ambientes}</div><div class="stat-val">${ambientes.length}</div></div>
         <div class="stat-tile"><div class="stat-label">${dict.setorPlural}</div><div class="stat-val">${todasLocalizacoes.length}</div></div>
         <div class="stat-tile"><div class="stat-label">${dict.itemPlural}</div><div class="stat-val">${todosItens.length}</div></div>
         <div class="stat-tile"><div class="stat-label">${dict.valorAcervo || 'Valor'}</div><div class="stat-val">R$ ${valorTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</div></div>`;
-
-      const selEnv = document.getElementById('adm-env');
-      const envVal = selEnv.value;
+      const selEnv = document.getElementById('adm-env'), envVal = selEnv.value;
       selEnv.innerHTML = `<option value="">${dict.todosAmbientes || dict.ambientes}</option>` + ambientes.map(a => `<option value="${a.id}">${a.nome}</option>`).join('');
       selEnv.value = envVal;
-
       const locs = envVal ? todasLocalizacoes.filter(l => l.ambienteId === envVal) : todasLocalizacoes;
-      const selSetor = document.getElementById('adm-setor');
-      const setVal = selSetor.value;
+      const selSetor = document.getElementById('adm-setor'), setVal = selSetor.value;
       selSetor.innerHTML = `<option value="">${dict.todosSetores}</option>` + locs.map(l => `<option value="${l.id}">${l.nome}</option>`).join('');
       selSetor.value = setVal;
       renderTabelaAdmin();
@@ -682,27 +820,21 @@
 
     function renderTabelaAdmin() {
       const dict = getDict();
-      const envId = document.getElementById('adm-env').value;
-      const setorId = document.getElementById('adm-setor').value;
+      const envId = document.getElementById('adm-env').value, setorId = document.getElementById('adm-setor').value;
       const q = document.getElementById('adm-busca').value.toLowerCase();
       let lista = todosItens.slice();
-      if (envId) {
-        const ids = new Set(todasLocalizacoes.filter(l => l.ambienteId === envId).map(l => l.id));
-        lista = lista.filter(i => i.localizacaoId && ids.has(i.localizacaoId));
-      }
+      if (envId) { const ids = new Set(todasLocalizacoes.filter(l => l.ambienteId === envId).map(l => l.id)); lista = lista.filter(i => i.localizacaoId && ids.has(i.localizacaoId)); }
       if (setorId) lista = lista.filter(i => i.localizacaoId === setorId);
       if (q) lista = lista.filter(i => (i.nome || '').toLowerCase().includes(q) || (i.codigoTombamento || '').toLowerCase().includes(q));
-
       document.getElementById('adm-resultados').innerHTML = lista.length ? lista.map(i => {
         const loc = todasLocalizacoes.find(l => l.id === i.localizacaoId);
-        return `<div class="pat-card liquid-glass"><div class="pat-head"><div><strong>${i.nome}</strong><div class="muted">${i.codigoTombamento} • ${loc ? loc.nome : '-'}</div></div><span class="pill">${i.status || 'Disponivel'}</span></div></div>`;
+        return `<div class="pat-card liquid-glass" onclick="abrirDetalhesItem('${i.id}')"><div class="pat-head"><div><strong>${i.nome}</strong><div class="muted">${i.codigoTombamento || '-'} • ${loc ? loc.nome : '-'}</div></div><span class="pill">${i.status || 'Disponivel'}</span></div></div>`;
       }).join('') : `<p class="muted">${dict.semItensAinda}</p>`;
     }
 
     function exportarBackupCompleto() {
       const backup = { versao: '1.0.0', data: new Date().toISOString(), ambientes, localizacoes: todasLocalizacoes, patrimonio: todosItens, anotacoes: todasAnotacoes };
-      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'atlas_backup_completo.json'; a.click();
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })); a.download = 'atlas_backup_completo.json'; a.click();
     }
     async function restaurarBackupCompleto(e) {
       const f = e.target.files[0]; if (!f) return;
@@ -711,12 +843,10 @@
       alert('OK'); e.target.value = ''; await carregarTudo();
     }
 
-    // ===== AMBIENTES / CADASTRO RÁPIDO / ACESSO REMOTO =====
     function abrirModalAmbiente(modo) {
       modoModalEnv = modo;
       const cores = JSON.parse(localStorage.getItem(CORES_KEY) || '{}');
-      const alvo = ambientes.find(a => a.id === ambienteAtivoId);
-      const dict = getDict();
+      const alvo = ambientes.find(a => a.id === ambienteAtivoId), dict = getDict();
       document.getElementById('modal-env-titulo').textContent = modo === 'novo' ? dict.criarAmbienteTitulo : dict.editar;
       document.getElementById('env-nome').value = (modo === 'editar' && alvo) ? alvo.nome : '';
       document.getElementById('env-tipo').value = (modo === 'editar' && alvo) ? (alvo.tipo || 'Residencial') : 'Residencial';
@@ -726,19 +856,16 @@
     }
     document.getElementById('form-env-modal').onsubmit = async (e) => {
       e.preventDefault();
-      const corEscolhida = document.getElementById('env-cor').value;
-      const cores = JSON.parse(localStorage.getItem(CORES_KEY) || '{}');
+      const corEscolhida = document.getElementById('env-cor').value, cores = JSON.parse(localStorage.getItem(CORES_KEY) || '{}');
       const payload = { nome: document.getElementById('env-nome').value.trim(), tipo: document.getElementById('env-tipo').value, plantaUrl: document.getElementById('env-planta').value.trim() || null };
       if (modoModalEnv === 'novo') {
         const res = await fetch('/api/ambientes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-        const criado = await res.json().catch(() => ({}));
-        if (criado.id) cores[criado.id] = corEscolhida;
+        const criado = await res.json().catch(() => ({})); if (criado.id) cores[criado.id] = corEscolhida;
       } else if (ambienteAtivoId) {
         payload.id = ambienteAtivoId; cores[ambienteAtivoId] = corEscolhida;
         await fetch(`/api/ambientes/${ambienteAtivoId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       }
-      localStorage.setItem(CORES_KEY, JSON.stringify(cores));
-      fecharModais(); await carregarTudo();
+      localStorage.setItem(CORES_KEY, JSON.stringify(cores)); fecharModais(); await carregarTudo();
     };
 
     function abrirModalCadastroRapido(modo) {
@@ -749,6 +876,8 @@
       document.getElementById('cad-titulo').textContent = modo === 'setor' ? dict.novoSetor : (modo === 'item' ? dict.novoItem : dict.setorEItem);
       document.getElementById('cad-item-loc').innerHTML = `<option value="">${dict.todosSetores}</option>` + locsDoAmb().map(l => `<option value="${l.id}">${l.nome}</option>`).join('');
       document.getElementById('form-cadastro').reset();
+      document.getElementById('cad-item-qtd').value = '1';
+      atualizarDatalistCategorias();
       abrirModal('modal-cadastro');
     }
     document.getElementById('form-cadastro').onsubmit = async (e) => {
@@ -756,10 +885,15 @@
       let locId = document.getElementById('cad-item-loc').value || null;
       if (modoCadastro === 'setor' || modoCadastro === 'ambos') {
         const resLoc = await fetch('/api/localizacoes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ambienteId: ambienteAtivoId, nome: document.getElementById('cad-setor-nome').value.trim(), bloco: document.getElementById('cad-setor-bloco').value.trim() || 'Principal', responsavel: document.getElementById('cad-setor-resp').value.trim() || '—' }) });
-        locId = (await resLoc.json()).id;
+        const novaLoc = await resLoc.json(); locId = novaLoc.id;
+        if (locId && andarAtivo) {
+          const meta = obterMetaMapa(); meta[locId] = { andar: andarAtivo, x: 4, y: 6, cor: 'ouro', w: 28, h: 110 };
+          salvarMetaMapa(meta);
+        }
       }
       if (modoCadastro === 'item' || modoCadastro === 'ambos') {
-        await fetch('/api/patrimonio', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codigoTombamento: document.getElementById('cad-item-tomb').value.trim(), nome: document.getElementById('cad-item-nome').value.trim(), categoria: document.getElementById('cad-item-cat').value.trim() || 'Geral', localizacaoId: locId, status: 'Disponivel', especificacoes: { valorEstimado: parseFloat(document.getElementById('cad-item-valor').value) || null } }) });
+        const qtd = Math.max(1, parseInt(document.getElementById('cad-item-qtd').value, 10) || 1);
+        await fetch('/api/patrimonio', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codigoTombamento: document.getElementById('cad-item-tomb').value.trim(), nome: document.getElementById('cad-item-nome').value.trim(), categoria: document.getElementById('cad-item-cat').value.trim() || 'Geral', localizacaoId: locId, status: 'Disponivel', especificacoes: { valorEstimado: parseValorBR(document.getElementById('cad-item-valor').value) || null, quantidade: qtd } }) });
       }
       fecharModais(); await carregarTudo();
     };
@@ -775,15 +909,13 @@
     }
 
     function exportarExcelAmbiente() {
-      let csv = 'Tombamento;Nome;Categoria;Status;Valor\n';
-      itensDoAmb().forEach(i => { csv += `${i.codigoTombamento};${i.nome};${i.categoria};${i.status};${i.especificacoes?.valorEstimado || ''}\n`; });
-      const blob = new Blob(['\uFEFF' + csv], { type: 'application/vnd.ms-excel;charset=utf-8;' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'atlas_ambiente.xls'; a.click();
+      let csv = 'Tombamento;Nome;Categoria;Status;Qtd;ValorUnit\n';
+      itensDoAmb().forEach(i => { csv += `${i.codigoTombamento};${i.nome};${i.categoria};${i.status};${i.especificacoes?.quantidade || 1};${i.especificacoes?.valorEstimado || ''}\n`; });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'application/vnd.ms-excel;charset=utf-8;' })); a.download = 'atlas_ambiente.xls'; a.click();
     }
     function exportarAmbienteJSON() {
       const amb = ambientes.find(a => a.id === ambienteAtivoId); if (!amb) return;
-      const blob = new Blob([JSON.stringify(amb, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `atlas_${amb.nome}.json`; a.click();
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(amb, null, 2)], { type: 'application/json' })); a.download = `atlas_${amb.nome}.json`; a.click();
     }
     async function importarAmbienteJSON(e) {
       const f = e.target.files[0]; if (!f) return;
@@ -802,35 +934,31 @@
     async function confirmarExclusaoAmbiente() {
       const alvo = ambientes.find(a => a.id === ambienteAtivoId); if (!alvo) return;
       const lix = JSON.parse(localStorage.getItem(TRASH_KEY) || '[]');
-      lix.push({ ...alvo, excluidoEm: Date.now() });
-      localStorage.setItem(TRASH_KEY, JSON.stringify(lix));
+      lix.push({ ...alvo, excluidoEm: Date.now() }); localStorage.setItem(TRASH_KEY, JSON.stringify(lix));
       await fetch(`/api/ambientes/${alvo.id}`, { method: 'DELETE' });
       fecharModais(); voltarParaAmbientes(); await carregarTudo();
     }
     function abrirLixeiraAmbientes() {
-      const dict = getDict();
-      const lix = JSON.parse(localStorage.getItem(TRASH_KEY) || '[]');
+      const dict = getDict(), lix = JSON.parse(localStorage.getItem(TRASH_KEY) || '[]');
       document.getElementById('lista-lixeira-env').innerHTML = lix.length ? lix.map((x, idx) =>
         `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--glass-border);"><span>${x.nome}</span><button class="btn btn-sm" onclick="restaurarAmb(${idx})">${dict.restaurarBackup}</button></div>`
       ).join('') : `<p class="muted">${dict.lixeiraVazia}</p>`;
       abrirModal('modal-lixeira-env');
     }
     async function restaurarAmb(idx) {
-      const lix = JSON.parse(localStorage.getItem(TRASH_KEY) || '[]');
-      const item = lix.splice(idx, 1)[0]; localStorage.setItem(TRASH_KEY, JSON.stringify(lix));
+      const lix = JSON.parse(localStorage.getItem(TRASH_KEY) || '[]'), item = lix.splice(idx, 1)[0];
+      localStorage.setItem(TRASH_KEY, JSON.stringify(lix));
       if (item) { delete item.excluidoEm; await fetch('/api/ambientes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(item) }); }
       abrirLixeiraAmbientes(); await carregarTudo();
     }
     async function abrirLixeiraItensAmbiente() {
-      const dict = getDict();
-      const lix = await fetch('/api/patrimonio/lixeira').then(r => r.json()).catch(() => []);
+      const dict = getDict(), lix = await fetch('/api/patrimonio/lixeira').then(r => r.json()).catch(() => []);
       document.getElementById('lista-lixeira-itens').innerHTML = lix.length ? lix.map(i =>
         `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--glass-border);"><span>${i.nome}</span><button class="btn btn-sm" onclick="fetch('/api/patrimonio/${i.id}/restaurar',{method:'POST'}).then(()=>{abrirLixeiraItensAmbiente();carregarTudo();})">${dict.restaurarBackup}</button></div>`
       ).join('') : `<p class="muted">${dict.lixeiraVazia}</p>`;
       abrirModal('modal-lixeira-itens');
     }
 
-    // ===== WORKSPACE / ANOTAÇÕES =====
     function locsDoAmb() { return todasLocalizacoes.filter(l => l.ambienteId === ambienteAtivoId); }
     function itensDoAmb() { const ids = new Set(locsDoAmb().map(l => l.id)); return todosItens.filter(i => i.localizacaoId && ids.has(i.localizacaoId)); }
     function notasDoAmb() { return todasAnotacoes.filter(n => n.ambienteId === ambienteAtivoId); }
@@ -838,43 +966,64 @@
     function openTab(id, btn) {
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      document.getElementById('tab-' + id).classList.add('active'); btn.classList.add('active');
+      document.getElementById('tab-' + id).classList.add('active');
+      if (btn) btn.classList.add('active');
     }
+
+    function atualizarFiltroCategorias() {
+      const dict = getDict();
+      const setorId = document.getElementById('filtro-setor').value;
+      const base = setorId ? itensDoAmb().filter(i => i.localizacaoId === setorId) : itensDoAmb();
+      const cats = [...new Set(base.map(i => (i.categoria || '').trim()).filter(Boolean))].sort();
+      const sel = document.getElementById('filtro-categoria'), atual = sel.value;
+      sel.innerHTML = `<option value="">${dict.todasCategorias || 'Todas as categorias'}</option>` + cats.map(c => `<option value="${c}">${c}</option>`).join('');
+      sel.value = cats.includes(atual) ? atual : '';
+    }
+    function atualizarDatalistCategorias() {
+      const setorId = document.getElementById('cad-item-loc').value;
+      const base = setorId ? itensDoAmb().filter(i => i.localizacaoId === setorId) : itensDoAmb();
+      const cats = [...new Set(base.map(i => (i.categoria || '').trim()).filter(Boolean))].sort();
+      const dl = document.getElementById('lista-categorias-setor');
+      if (dl) dl.innerHTML = cats.map(c => `<option value="${c}"></option>`).join('');
+    }
+
     function renderWorkspace() {
       const amb = ambientes.find(a => a.id === ambienteAtivoId); if (!amb) return;
       const dict = getDict();
-      const tipoMap = {
-        'Residencial': dict.tipoResidencial,
-        'Setor Público': dict.tipoPublico,
-        'Empresa': dict.tipoEmpresa
-      };
-      const tipoTraduzido = tipoMap[amb.tipo] || amb.tipo || dict.tipoResidencial;
+      const tipoMap = { 'Residencial': dict.tipoResidencial, 'Setor Público': dict.tipoPublico, 'Empresa': dict.tipoEmpresa };
       document.getElementById('ws-titulo').textContent = amb.nome;
-      document.getElementById('ws-sub').textContent = `${tipoTraduzido} • ${locsDoAmb().length} ${dict.setorPlural} • ${itensDoAmb().length} ${dict.itemPlural}`;
+      document.getElementById('ws-sub').textContent = `${tipoMap[amb.tipo] || amb.tipo || dict.tipoResidencial} • ${locsDoAmb().length} ${dict.setorPlural} • ${itensDoAmb().length} ${dict.itemPlural}`;
       document.getElementById('filtro-setor').innerHTML = `<option value="">${dict.todosSetores}</option>` + locsDoAmb().map(l => `<option value="${l.id}">${l.nome}</option>`).join('');
+      atualizarFiltroCategorias();
+      const qrSel = document.getElementById('qr-item-select');
+      if (qrSel) qrSel.innerHTML = `<option value="">—</option>` + itensDoAmb().map(i => `<option value="${i.id}">${i.nome} (${i.codigoTombamento || '-'})</option>`).join('');
       renderPatrimonio(); renderNotasPaginas(); renderMapa();
     }
+
     function renderPatrimonio() {
       const dict = getDict();
       const q = document.getElementById('busca-pat').value.toLowerCase();
       const s = document.getElementById('filtro-setor').value;
-      const lista = itensDoAmb().filter(i => (!s || i.localizacaoId === s) && ((i.nome || '').toLowerCase().includes(q) || (i.codigoTombamento || '').toLowerCase().includes(q)));
-      document.getElementById('grid-patrimonio').innerHTML = lista.length ? lista.map(i =>
-        `<article class="pat-card liquid-glass"><div class="pat-head"><div><strong>${i.nome}</strong><div class="muted">${i.codigoTombamento}</div></div><span class="pill">${i.status || 'Disponivel'}</span></div></article>`
-      ).join('') : `<div class="card liquid-glass muted">${dict.semItensAinda}</div>`;
+      const c = (document.getElementById('filtro-categoria')?.value || '').toLowerCase();
+      const lista = itensDoAmb().filter(i => (!s || i.localizacaoId === s) && (!c || (i.categoria || '').toLowerCase() === c) && ((i.nome || '').toLowerCase().includes(q) || (i.codigoTombamento || '').toLowerCase().includes(q)));
+      document.getElementById('grid-patrimonio').innerHTML = lista.length ? lista.map(i => {
+        const unit = parseValorBR(i.especificacoes?.valorEstimado ?? i.valorEstimado ?? i.valor);
+        const qtd = Math.max(1, parseInt(i.especificacoes?.quantidade ?? i.quantidade ?? 1, 10) || 1);
+        const sub = unit * qtd;
+        const valTxt = unit > 0 ? ` • ${qtd}× R$ ${unit.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} = R$ ${sub.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : (qtd > 1 ? ` • Qtd: ${qtd}` : '');
+        return `<article class="pat-card liquid-glass" onclick="abrirDetalhesItem('${i.id}')"><div class="pat-head"><div><strong>${i.nome}</strong><div class="muted">${i.codigoTombamento || '-'} • ${i.categoria || 'Geral'}${valTxt}</div></div><span class="pill">${i.status || 'Disponivel'}</span></div></article>`;
+      }).join('') : `<div class="card liquid-glass muted">${dict.semItensAinda}</div>`;
     }
+
     function renderNotasPaginas() {
-      const dict = getDict();
-      const notas = notasDoAmb();
+      const dict = getDict(), notas = notasDoAmb();
       document.getElementById('notes-sidebar').innerHTML = notas.length ? notas.map(n => `
         <div class="note-page-row">
           <button type="button" class="note-page-btn ${n.id === notaAtivaId ? 'active' : ''}" onclick="selecionarNota('${n.id}')">
-            <strong>${n.titulo}</strong>
-            <div class="muted" style="font-size:0.75rem;">${new Date(n.dataCriacao || Date.now()).toLocaleDateString('pt-BR')}</div>
+            <strong>${n.titulo}</strong><div class="muted" style="font-size:0.75rem;">${new Date(n.dataCriacao || Date.now()).toLocaleDateString('pt-BR')}</div>
           </button>
           <button type="button" class="note-edit-btn" onclick="selecionarNota('${n.id}'); document.getElementById('nota-titulo').focus();">${dict.editar}</button>
-        </div>`
-      ).join('') : `<span class="muted">${dict.semItensAinda}</span>`;
+        </div>`).join('') : `<span class="muted">${dict.semItensAinda}</span>`;
       document.getElementById('nota-aviso').style.display = notaSuja ? 'inline' : 'none';
       if (!notaAtivaId && notas.length) selecionarNota(notas[0].id);
     }
@@ -882,8 +1031,7 @@
       if (notaSuja && !confirm(getDict().alteracoesNaoSalvas + '?')) return;
       notaAtivaId = null; notaSuja = false;
       document.getElementById('nota-data').value = new Date().toISOString().split('T')[0];
-      document.getElementById('nota-titulo').value = '';
-      document.getElementById('nota-conteudo').value = '';
+      document.getElementById('nota-titulo').value = ''; document.getElementById('nota-conteudo').value = '';
       document.getElementById('nota-aviso').style.display = 'none';
     }
     function selecionarNota(id) {
@@ -891,26 +1039,348 @@
       const n = notasDoAmb().find(x => x.id === id); if (!n) return;
       notaAtivaId = id; notaSuja = false;
       document.getElementById('nota-data').value = (n.dataCriacao || new Date().toISOString()).split('T')[0];
-      document.getElementById('nota-titulo').value = n.titulo || '';
-      document.getElementById('nota-conteudo').value = n.conteudo || '';
+      document.getElementById('nota-titulo').value = n.titulo || ''; document.getElementById('nota-conteudo').value = n.conteudo || '';
       renderNotasPaginas();
     }
     async function salvarPaginaNota() {
       if (notaAtivaId) await fetch(`/api/anotacoes/${notaAtivaId}`, { method: 'DELETE' });
       const res = await fetch('/api/anotacoes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ambienteId: ambienteAtivoId, titulo: document.getElementById('nota-titulo').value.trim() || '—', conteudo: document.getElementById('nota-conteudo').value }) });
-      notaAtivaId = (await res.json()).id; notaSuja = false;
-      await carregarTudo(); renderNotasPaginas();
+      notaAtivaId = (await res.json()).id; notaSuja = false; await carregarTudo(); renderNotasPaginas();
     }
     async function excluirPaginaNota() {
       if (!notaAtivaId) return;
       await fetch(`/api/anotacoes/${notaAtivaId}`, { method: 'DELETE' });
       notaAtivaId = null; notaSuja = false; novaPaginaNota(); await carregarTudo(); renderNotasPaginas();
     }
+
+    // ===== MAPA INTERATIVO (ANDARES + MODAL + DRAG & DROP + REDIMENSIONAR) =====
+    function obterMetaMapa() { return JSON.parse(localStorage.getItem(MAP_META_KEY) || '{}'); }
+    function salvarMetaMapa(m) { localStorage.setItem(MAP_META_KEY, JSON.stringify(m)); }
+    function obterAndaresEnv(envId) {
+      const dict = getDict();
+      const map = JSON.parse(localStorage.getItem(FLOORS_KEY) || '{}');
+      const padrao = dict.andarTerreo || 'Térreo';
+      if (!map[envId] || !map[envId].length) return [padrao];
+      return map[envId];
+    }
+    function salvarAndaresEnv(envId, lista) {
+      const map = JSON.parse(localStorage.getItem(FLOORS_KEY) || '{}');
+      map[envId] = lista; localStorage.setItem(FLOORS_KEY, JSON.stringify(map));
+    }
+
+    function criarNovoAndar() {
+      document.getElementById('input-novo-andar').value = '';
+      abrirModal('modal-novo-andar');
+      setTimeout(() => document.getElementById('input-novo-andar').focus(), 80);
+    }
+    document.getElementById('form-novo-andar').onsubmit = (e) => {
+      e.preventDefault();
+      const nome = document.getElementById('input-novo-andar').value.trim();
+      if (!nome) return;
+      const lista = obterAndaresEnv(ambienteAtivoId);
+      if (!lista.includes(nome)) { lista.push(nome); salvarAndaresEnv(ambienteAtivoId, lista); }
+      andarAtivo = nome;
+      fecharModais();
+      renderMapa();
+    };
+
+    function selecionarAndar(nome) { andarAtivo = nome; setorSelecionadoId = null; renderMapa(); }
+
+    function organizarGradeMapa() {
+      const meta = obterMetaMapa();
+      const locsAndar = locsDoAmb().filter(l => (meta[l.id]?.andar || obterAndaresEnv(ambienteAtivoId)[0]) === andarAtivo);
+      locsAndar.forEach((l, idx) => {
+        meta[l.id] = { ...(meta[l.id] || {}), andar: andarAtivo, x: 3 + (idx % 3) * 32, y: 5 + Math.floor(idx / 3) * 30 };
+      });
+      salvarMetaMapa(meta); renderMapa();
+    }
+
+    function ajustarAlturaMapa(px) {
+      const vp = document.getElementById('map-viewport');
+      const label = document.getElementById('map-height-val');
+      if (vp) vp.style.height = px + 'px';
+      if (label) label.textContent = px + 'px';
+      localStorage.setItem('atlas_mapa_altura', px);
+    }
+    function aplicarAlturaMapaSalva() {
+      const salvo = localStorage.getItem('atlas_mapa_altura') || '470';
+      const slider = document.getElementById('map-height-slider');
+      if (slider) slider.value = salvo;
+      ajustarAlturaMapa(salvo);
+    }
+
     function renderMapa() {
-      const locs = locsDoAmb();
-      document.getElementById('map-canvas').innerHTML = locs.map((l, idx) =>
-        `<div class="map-block" style="left:${6 + (idx % 3) * 30}%;top:${8 + Math.floor(idx / 3) * 32}%;width:22%;height:22%;" onclick="document.getElementById('map-drawer').innerHTML='<strong>${l.nome}</strong> — ${l.bloco}'"><strong>${l.nome}</strong></div>`
+      aplicarAlturaMapaSalva();
+      const dict = getDict();
+      const andares = obterAndaresEnv(ambienteAtivoId);
+      if (!andarAtivo || !andares.includes(andarAtivo)) andarAtivo = andares[0];
+      const meta = obterMetaMapa();
+
+      document.getElementById('floor-tabs').innerHTML = andares.map(a =>
+        `<button type="button" class="floor-btn ${a === andarAtivo ? 'active' : ''}" onclick="selecionarAndar('${a.replace(/'/g, "\\'")}')">${a}</button>`
       ).join('');
+
+      const locsAndar = locsDoAmb().filter(l => (meta[l.id]?.andar || andares[0]) === andarAtivo);
+      const canvas = document.getElementById('map-canvas');
+      canvas.innerHTML = locsAndar.map((l, idx) => {
+        const m = meta[l.id] || {};
+        const left = typeof m.x === 'number' ? m.x : (3 + (idx % 3) * 32);
+        const top = typeof m.y === 'number' ? m.y : (5 + Math.floor(idx / 3) * 30);
+        const w = typeof m.w === 'number' ? m.w : 28;
+        const h = typeof m.h === 'number' ? m.h : 110;
+        const itensSetor = todosItens.filter(i => i.localizacaoId === l.id && !i.excluido);
+        const totalValor = itensSetor.reduce((acc, i) => {
+          const u = parseValorBR(i.especificacoes?.valorEstimado ?? i.valorEstimado ?? i.valor);
+          const q = Math.max(1, parseInt(i.especificacoes?.quantidade ?? i.quantidade ?? 1, 10) || 1);
+          return acc + (u * q);
+        }, 0);
+        return `
+          <div class="map-block ${l.id === setorSelecionadoId ? 'selected' : ''}"
+               data-id="${l.id}" data-cor="${m.cor || 'ouro'}"
+               style="left:${left}%;top:${top}%;width:${w}%;min-height:${h}px;">
+            <div>
+              <div class="map-block-title">${l.nome}</div>
+              <div class="map-block-meta">${l.bloco || '-'} • ${l.responsavel || '-'}</div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+              <span class="map-block-meta">${itensSetor.length} ${dict.itemPlural}</span>
+              <span class="map-block-val">R$ ${totalValor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+            </div>
+          </div>`;
+      }).join('');
+
+      canvas.querySelectorAll('.map-block').forEach(el => {
+        let dragging = false, moved = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+        el.onpointerdown = (e) => {
+          dragging = true; moved = false; el.setPointerCapture(e.pointerId);
+          startX = e.clientX; startY = e.clientY;
+          origLeft = parseFloat(el.style.left) || 0; origTop = parseFloat(el.style.top) || 0;
+        };
+        el.onpointermove = (e) => {
+          if (!dragging) return;
+          const rect = canvas.getBoundingClientRect();
+          const dx = ((e.clientX - startX) / rect.width) * 100;
+          const dy = ((e.clientY - startY) / rect.height) * 100;
+          if (Math.abs(dx) > 0.6 || Math.abs(dy) > 0.6) moved = true;
+          el.style.left = Math.max(0, Math.min(82, origLeft + dx)) + '%';
+          el.style.top = Math.max(0, Math.min(88, origTop + dy)) + '%';
+        };
+        el.onpointerup = (e) => {
+          if (!dragging) return; dragging = false; el.releasePointerCapture(e.pointerId);
+          const id = el.getAttribute('data-id');
+          if (moved) {
+            const m = obterMetaMapa();
+            m[id] = { ...(m[id] || {}), andar: andarAtivo, x: parseFloat(el.style.left), y: parseFloat(el.style.top) };
+            salvarMetaMapa(m);
+          } else {
+            abrirPainelSetorMapa(id);
+          }
+        };
+      });
+
+      if (setorSelecionadoId && locsAndar.some(l => l.id === setorSelecionadoId)) {
+        abrirPainelSetorMapa(setorSelecionadoId);
+      } else {
+        document.getElementById('map-drawer').innerHTML = `<p class="muted">${dict.mapaDica}</p>`;
+      }
+    }
+
+    function abrirPainelSetorMapa(id) {
+      setorSelecionadoId = id;
+      const loc = todasLocalizacoes.find(l => l.id === id); if (!loc) return;
+      const dict = getDict(), meta = obterMetaMapa(), m = meta[id] || {};
+      const andares = obterAndaresEnv(ambienteAtivoId);
+      const corAtual = m.cor || 'ouro';
+      const andarAtual = m.andar || andares[0];
+      const wAtual = typeof m.w === 'number' ? m.w : 28;
+      const hAtual = typeof m.h === 'number' ? m.h : 110;
+
+      document.querySelectorAll('#map-canvas .map-block').forEach(b => b.classList.toggle('selected', b.getAttribute('data-id') === id));
+      document.getElementById('map-drawer').innerHTML = `
+        <h3 style="margin-bottom:10px;">${loc.nome}</h3>
+        <input id="edit-loc-nome" value="${(loc.nome || '').replace(/"/g, '&quot;')}" placeholder="${dict.setorNomePh}" />
+        <input id="edit-loc-bloco" value="${(loc.bloco || '').replace(/"/g, '&quot;')}" placeholder="${dict.setorBlocoPh}" />
+        <input id="edit-loc-resp" value="${(loc.responsavel || '').replace(/"/g, '&quot;')}" placeholder="${dict.setorRespPh}" />
+        <label class="muted" style="font-size:0.78rem;">${dict.andarLabel}</label>
+        <select id="edit-loc-andar">${andares.map(a => `<option value="${a}" ${a === andarAtual ? 'selected' : ''}>${a}</option>`).join('')}</select>
+        <label class="muted" style="font-size:0.78rem;">${dict.corSetorLabel}</label>
+        <select id="edit-loc-cor">
+          <option value="ouro" ${corAtual === 'ouro' ? 'selected' : ''}>${dict.corOuro}</option>
+          <option value="azul" ${corAtual === 'azul' ? 'selected' : ''}>${dict.corOceano}</option>
+          <option value="verde" ${corAtual === 'verde' ? 'selected' : ''}>${dict.corOliva}</option>
+          <option value="roxo" ${corAtual === 'roxo' ? 'selected' : ''}>${dict.corAmeixa}</option>
+          <option value="vermelho" ${corAtual === 'vermelho' ? 'selected' : ''}>${dict.corTerracota}</option>
+        </select>
+        <div class="range-row"><span>Largura</span><span id="val-loc-w">${wAtual}%</span></div>
+        <input type="range" id="edit-loc-w" min="16" max="80" step="2" value="${wAtual}" oninput="document.getElementById('val-loc-w').textContent=this.value+'%'; const b=document.querySelector('.map-block[data-id=\\'${loc.id}\\']'); if(b) b.style.width=this.value+'%';" />
+        <div class="range-row"><span>Altura</span><span id="val-loc-h">${hAtual}px</span></div>
+        <input type="range" id="edit-loc-h" min="80" max="320" step="10" value="${hAtual}" oninput="document.getElementById('val-loc-h').textContent=this.value+'px'; const b=document.querySelector('.map-block[data-id=\\'${loc.id}\\']'); if(b) b.style.minHeight=this.value+'px';" />
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+          <button type="button" class="btn btn-sm" onclick="salvarEdicaoSetor('${loc.id}')">${dict.salvarSetor}</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="verItensDoSetor('${loc.id}')">${dict.verItensSetor}</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="excluirSetorMapa('${loc.id}')">${dict.excluirSetor}</button>
+        </div>`;
+    }
+
+    async function salvarEdicaoSetor(id) {
+      const payload = {
+        id, ambienteId: ambienteAtivoId,
+        nome: document.getElementById('edit-loc-nome').value.trim(),
+        bloco: document.getElementById('edit-loc-bloco').value.trim() || 'Principal',
+        responsavel: document.getElementById('edit-loc-resp').value.trim() || '—'
+      };
+      await fetch(`/api/localizacoes/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const meta = obterMetaMapa();
+      const novoAndar = document.getElementById('edit-loc-andar').value;
+      meta[id] = {
+        ...(meta[id] || {}),
+        andar: novoAndar,
+        cor: document.getElementById('edit-loc-cor').value,
+        w: parseInt(document.getElementById('edit-loc-w').value, 10) || 28,
+        h: parseInt(document.getElementById('edit-loc-h').value, 10) || 110
+      };
+      salvarMetaMapa(meta); andarAtivo = novoAndar;
+      await carregarTudo();
+    }
+
+    function verItensDoSetor(id) {
+      openTab('patrimonio', document.getElementById('btn-tab-patrimonio'));
+      document.getElementById('filtro-setor').value = id;
+      atualizarFiltroCategorias(); renderPatrimonio();
+    }
+
+    async function excluirSetorMapa(id) {
+      if (!confirm(getDict().excluirSetor + '?')) return;
+      await fetch(`/api/localizacoes/${id}`, { method: 'DELETE' });
+      setorSelecionadoId = null; await carregarTudo();
+    }
+
+    // ===== DETALHES DO ITEM + EDIÇÃO + QR CODE =====
+    function abrirDetalhesItem(id) {
+      const item = todosItens.find(i => i.id === id); if (!item) return;
+      itemDetalheId = id;
+      const loc = todasLocalizacoes.find(l => l.id === item.localizacaoId);
+      const amb = loc ? ambientes.find(a => a.id === loc.ambienteId) : null;
+      const unit = parseValorBR(item.especificacoes?.valorEstimado ?? item.valorEstimado ?? item.valor);
+      const qtd = Math.max(1, parseInt(item.especificacoes?.quantidade ?? item.quantidade ?? 1, 10) || 1);
+      document.getElementById('det-item-nome').textContent = item.nome;
+      document.getElementById('det-item-meta').textContent = `${item.codigoTombamento || '-'} • ${amb ? amb.nome + ' / ' : ''}${loc ? loc.nome : '-'} • Qtd: ${qtd}${unit > 0 ? ' • R$ ' + (unit * qtd).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : ''}`;
+      document.getElementById('det-item-status').textContent = item.status || 'Disponível';
+      const imgUrl = item.imagemUrl || item.fotoUrl || item.especificacoes?.imagemUrl || '';
+      const imgWrap = document.getElementById('det-item-img-wrap');
+      if (imgUrl) { document.getElementById('det-item-img').src = imgUrl; imgWrap.style.display = 'block'; } else imgWrap.style.display = 'none';
+      abrirModal('modal-item-detalhes');
+      if (typeof QRCode !== 'undefined') {
+        const url = `${window.location.origin}/?item=${encodeURIComponent(item.codigoTombamento || item.id)}`;
+        const etiqueta = `${item.nome} — ${item.codigoTombamento || ''}`.trim();
+        const temp = document.createElement('div');
+        new QRCode(temp, { text: url, width: 170, height: 170, correctLevel: QRCode.CorrectLevel.H });
+        setTimeout(() => {
+          const srcCanvas = temp.querySelector('canvas'), srcImg = temp.querySelector('img');
+          const out = document.getElementById('det-qr-canvas'), ctx = out.getContext('2d');
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, out.width, out.height);
+          if (srcCanvas) ctx.drawImage(srcCanvas, 25, 16, 170, 170); else if (srcImg) ctx.drawImage(srcImg, 25, 16, 170, 170);
+          ctx.fillStyle = '#111827'; ctx.font = 'bold 12px Arial, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(etiqueta.slice(0, 28), out.width / 2, 214);
+          ctx.font = '10px Arial, sans-serif'; ctx.fillStyle = '#4b5563'; ctx.fillText('ATLAS', out.width / 2, 236);
+        }, 60);
+      }
+    }
+
+    function abrirEdicaoItemAtual() {
+      const item = todosItens.find(i => i.id === itemDetalheId);
+      if (!item) return;
+      const dict = getDict();
+      document.getElementById('edit-item-id').value = item.id;
+      document.getElementById('edit-item-tomb').value = item.codigoTombamento || '';
+      document.getElementById('edit-item-nome').value = item.nome || '';
+      document.getElementById('edit-item-cat').value = item.categoria || '';
+      document.getElementById('edit-item-status').value = item.status || 'Disponivel';
+      document.getElementById('edit-item-valor').value = item.especificacoes?.valorEstimado ?? '';
+      document.getElementById('edit-item-qtd').value = Math.max(1, parseInt(item.especificacoes?.quantidade ?? 1, 10) || 1);
+      document.getElementById('edit-item-img').value = item.imagemUrl || item.fotoUrl || item.especificacoes?.imagemUrl || '';
+
+      const sel = document.getElementById('edit-item-loc');
+      sel.innerHTML = `<option value="">${dict.todosSetores}</option>` + locsDoAmb().map(l => `<option value="${l.id}">${l.nome}</option>`).join('');
+      sel.value = item.localizacaoId || '';
+
+      fecharModais();
+      abrirModal('modal-editar-item');
+    }
+
+    document.getElementById('form-editar-item').onsubmit = async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('edit-item-id').value;
+      const original = todosItens.find(i => i.id === id);
+      if (!original) return;
+      const imgUrl = document.getElementById('edit-item-img').value.trim() || null;
+      const payload = {
+        ...original,
+        id,
+        codigoTombamento: document.getElementById('edit-item-tomb').value.trim(),
+        nome: document.getElementById('edit-item-nome').value.trim(),
+        categoria: document.getElementById('edit-item-cat').value.trim() || 'Geral',
+        localizacaoId: document.getElementById('edit-item-loc').value || null,
+        status: document.getElementById('edit-item-status').value,
+        imagemUrl: imgUrl,
+        especificacoes: {
+          ...(original.especificacoes || {}),
+          valorEstimado: parseValorBR(document.getElementById('edit-item-valor').value) || null,
+          quantidade: Math.max(1, parseInt(document.getElementById('edit-item-qtd').value, 10) || 1),
+          imagemUrl: imgUrl
+        }
+      };
+      await fetch(`/api/patrimonio/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      fecharModais();
+      await carregarTudo();
+    };
+
+    function baixarQrDetalhes() { const a = document.createElement('a'); a.href = document.getElementById('det-qr-canvas').toDataURL('image/png'); a.download = 'atlas_item_qr.png'; a.click(); }
+    function imprimirQrDetalhes() {
+      const w = window.open('', '_blank', 'width=380,height=440'); if (!w) return;
+      w.document.write(`<html><body style="margin:0;display:flex;justify-content:center;align-items:center;height:100vh;"><img src="${document.getElementById('det-qr-canvas').toDataURL('image/png')}" onload="window.print();window.close();" /></body></html>`);
+      w.document.close();
+    }
+
+    // ===== GERADOR DE QR CODE =====
+    function preencherQrComItem() {
+      const item = itensDoAmb().find(i => i.id === document.getElementById('qr-item-select').value); if (!item) return;
+      document.getElementById('qr-conteudo').value = `${window.location.origin}/?item=${encodeURIComponent(item.codigoTombamento || item.id)}`;
+      document.getElementById('qr-etiqueta').value = `${item.nome} — ${item.codigoTombamento || ''}`.trim();
+      gerarEtiquetaQR();
+    }
+    function gerarEtiquetaQR() {
+      const dict = getDict(), conteudo = document.getElementById('qr-conteudo').value.trim(), etiqueta = document.getElementById('qr-etiqueta').value.trim();
+      if (!conteudo) { alert(dict.qrVazio || 'Digite um conteúdo.'); return; }
+      if (typeof QRCode === 'undefined') { alert('Baixe o arquivo qrcode.min.js para src/Atlas.Web/wwwroot/qrcode.min.js'); return; }
+      const temp = document.createElement('div');
+      new QRCode(temp, { text: conteudo, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.H });
+      setTimeout(() => {
+        const srcCanvas = temp.querySelector('canvas'), srcImg = temp.querySelector('img');
+        const out = document.getElementById('qr-canvas-final'), ctx = out.getContext('2d');
+        out.width = 280; out.height = etiqueta ? 330 : 280;
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, out.width, out.height);
+        if (srcCanvas) ctx.drawImage(srcCanvas, 30, 24, 220, 220); else if (srcImg) ctx.drawImage(srcImg, 30, 24, 220, 220);
+        if (etiqueta) {
+          ctx.fillStyle = '#111827'; ctx.font = 'bold 14px Arial, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(etiqueta.slice(0, 34), out.width / 2, 282);
+          ctx.font = '11px Arial, sans-serif'; ctx.fillStyle = '#4b5563'; ctx.fillText('ATLAS', out.width / 2, 306);
+        }
+      }, 60);
+    }
+    function baixarEtiquetaQR() {
+      const out = document.getElementById('qr-canvas-final');
+      const nome = (document.getElementById('qr-etiqueta').value.trim() || 'atlas_qrcode').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const a = document.createElement('a'); a.href = out.toDataURL('image/png'); a.download = `${nome}.png`; a.click();
+    }
+    function imprimirEtiquetaQR() {
+      const w = window.open('', '_blank', 'width=400,height=480'); if (!w) return;
+      w.document.write(`<html><body style="margin:0;display:flex;justify-content:center;align-items:center;height:100vh;"><img src="${document.getElementById('qr-canvas-final').toDataURL('image/png')}" onload="window.print();window.close();" /></body></html>`);
+      w.document.close();
     }
 
     aplicarIdioma(currentLang);

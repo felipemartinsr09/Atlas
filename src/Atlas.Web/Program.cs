@@ -269,28 +269,42 @@ app.MapPut("/api/chamados/{id}", (string id, Chamado chamado, LiteDatabase db) =
     return ok ? Results.Ok(chamado) : Results.NotFound();
 });
 
-// Sobe o servidor Kestrel em segundo plano (mantém acesso LAN / Wi-Fi funcionando)
-_ = app.RunAsync();
+// Inicia o Kestrel e aguarda a porta 5122 estar pronta
+await app.StartAsync();
 
-// Procura o ícone da janela na pasta wwwroot/img
+var webRoot = app.Environment.WebRootPath ?? Path.Combine(AppContext.BaseDirectory, "wwwroot");
 var iconCandidates = new[]
 {
-    Path.Combine(app.Environment.WebRootPath ?? Path.Combine(AppContext.BaseDirectory, "wwwroot"), "img", "atlas_icone.ico"),
-    Path.Combine(app.Environment.WebRootPath ?? Path.Combine(AppContext.BaseDirectory, "wwwroot"), "img", "atlas_icone.png")
+    Path.Combine(webRoot, "img", "atlas_icone.ico"),
+    Path.Combine(webRoot, "img", "atlas_icone.png")
 };
 var iconPath = iconCandidates.FirstOrDefault(File.Exists);
 
-// Abre o Atlas em janela própria nativa (sem barra de endereços)
-var window = new PhotinoWindow()
-    .SetTitle("Atlas")
-    .SetSize(1280, 820)
-    .Center();
+// Executa o Photino em uma thread STA dedicada (evita tela preta no WebView2/Windows)
+var uiThread = new Thread(() =>
+{
+    var window = new PhotinoWindow()
+        .SetTitle("Atlas")
+        .SetSize(1280, 820)
+        .Center()
+        .SetUseOsDefaultSize(false)
+        .SetDevToolsEnabled(false);
 
-if (iconPath is not null)
-    window.SetIconFile(iconPath);
+    if (iconPath is not null)
+        window.SetIconFile(iconPath);
 
-window.Load($"http://localhost:{porta}");
-window.WaitForClose();
+    window.Load($"http://127.0.0.1:{porta}");
+    window.WaitForClose();
+});
+
+if (OperatingSystem.IsWindows())
+    uiThread.SetApartmentState(ApartmentState.STA);
+
+uiThread.Start();
+uiThread.Join();
+
+// Encerra o Kestrel limpo ao fechar a janela
+await app.StopAsync();
 
 static string? ObterIpLocal()
 {

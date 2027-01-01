@@ -25,6 +25,25 @@ builder.Services.AddSingleton(_ => new LiteDatabase($"Filename={dbPath};Connecti
 
 var app = builder.Build();
 
+// Tratamento global de erros sem expor stack trace interno
+app.UseExceptionHandler(errorApp =>
+{
+    errorApp.Run(async context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        context.Response.ContentType = "application/json; charset=utf-8";
+        await context.Response.WriteAsJsonAsync(new { erro = "Não foi possível concluir a operação." });
+    });
+});
+
+// Cabeçalhos básicos de segurança HTTP
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
+    await next();
+});
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger(c => c.SerializeAsV2 = true);
@@ -34,13 +53,12 @@ if (app.Environment.IsDevelopment())
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
-// 1. Health check
+// 1. Health check (sem expor caminho local do usuário)
 app.MapGet("/health", () => Results.Ok(new
 {
     status = "online",
     mongodb = "litedb-local",
-    redis = "desativado (modo local)",
-    dbPath
+    redis = "desativado (modo local)"
 }));
 
 // 2. Informações de rede para Acesso Remoto (LAN / Wi-Fi / Mobile)
@@ -120,7 +138,7 @@ app.MapGet("/api/patrimonio/exportar-csv", (LiteDatabase db) =>
     var sb = new StringBuilder();
     sb.AppendLine("Tombamento;Nome;Categoria;Status;ValorEstimado;LocalizacaoId");
     foreach (var i in itens)
-        sb.AppendLine($"{i.CodigoTombamento};{i.Nome};{i.Categoria};{i.Status};{i.Especificacoes?.ValorEstimado?.ToString("F2") ?? ""};{i.LocalizacaoId}");
+        sb.AppendLine($"{EscCsv(i.CodigoTombamento)};{EscCsv(i.Nome)};{EscCsv(i.Categoria)};{EscCsv(i.Status)};{EscCsv(i.Especificacoes?.ValorEstimado?.ToString("F2") ?? "")};{EscCsv(i.LocalizacaoId)}");
 
     var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray();
     return Results.File(bytes, "text/csv; charset=utf-8", "atlas_patrimonio.csv");
@@ -324,4 +342,15 @@ static string? ObterIpLocal()
         .AddressList
         .FirstOrDefault(ip => ip.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(ip))
         ?.ToString();
+}
+
+static string EscCsv(string? valor)
+{
+    if (string.IsNullOrEmpty(valor)) return "";
+    var v = valor.Replace("\"", "\"\"");
+    if (v.Length > 0 && (v[0] == '=' || v[0] == '+' || v[0] == '-' || v[0] == '@'))
+        v = "'" + v;
+    return (v.Contains(';') || v.Contains('"') || v.Contains('\n') || v.Contains('\r'))
+        ? $"\"{v}\""
+        : v;
 }

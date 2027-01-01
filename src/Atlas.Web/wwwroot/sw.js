@@ -1,5 +1,5 @@
-const CACHE_NAME = 'atlas-v1';
-const ASSETS = ['/', '/styles.css?v=14', '/i18n.js?v=6', '/qrcode.min.js'];
+const CACHE_NAME = 'atlas-v2';
+const ASSETS = ['/', '/styles.css?v=14', '/i18n.js?v=7', '/qrcode.min.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS)).catch(() => {}));

@@ -7,7 +7,7 @@
   <link rel="manifest" href="/manifest.json" />
   <meta name="theme-color" content="#d4a359" />
   <link rel="stylesheet" href="/styles.css?v=14" />
-  <script src="/i18n.js?v=6"></script>
+  <script src="/i18n.js?v=7"></script>
   <script src="/qrcode.min.js"></script>
 </head>
 <body>
@@ -305,6 +305,7 @@
           <ul style="margin-bottom:16px;">
             <li><strong>LinkedIn:</strong> <a href="https://www.linkedin.com/in/felipemartinsr09" target="_blank" rel="noopener" style="color:var(--gold-bright);">felipemartinsr09</a></li>
             <li><strong>GitHub:</strong> <a href="https://github.com/felipemartinsr09" target="_blank" rel="noopener" style="color:var(--gold-bright);">github.com/felipemartinsr09</a></li>
+            <li><strong>Portfólio:</strong> <a href="https://portfolio-felipemartinsr09.vercel.app" target="_blank" rel="noopener" style="color:var(--gold-bright);">portfolio-felipemartinsr09.vercel.app</a></li>
             <li><strong>E-mail:</strong> <a href="mailto:felipemartinsr09@gmail.com" style="color:var(--gold-bright);">felipemartinsr09@gmail.com</a></li>
           </ul>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
@@ -317,7 +318,7 @@
     </div>
   </div>
 
-  <!-- ===== FULLSCREEN: OUTRAS FERRAMENTAS ===== -->
+  <!-- ===== FULLSCREEN: OUTRAS FERRAMENTAS (APENAS PORTFÓLIO) ===== -->
   <div class="fullscreen-overlay" id="overlay-ferramentas">
     <div class="fs-header">
       <button class="hdr-circle-btn" type="button" onclick="fecharOverlays()" title="Voltar"><span style="font-size:1.25rem;font-weight:700;">←</span></button>
@@ -329,35 +330,21 @@
     <div class="fs-content">
       <div class="fs-hero">
         <h1 data-i18n="ferramentasTitulo">Outras Ferramentas</h1>
-        <p data-i18n="ferramentasSub">Ecossistema de utilitários e projetos integráveis ao Atlas.</p>
+        <p data-i18n="ferramentasSub">Acesse o portfólio completo para conhecer outros projetos e utilitários.</p>
       </div>
-      <div class="topic-grid">
-        <div class="tool-card tool-chama">
+      <div class="topic-grid" style="max-width:520px;margin:0 auto;">
+        <div class="tool-card liquid-glass" style="text-align:center;">
           <div>
-            <h3 style="font-family:'Cinzel',Georgia,serif;font-size:1.35rem;">Chama</h3>
-            <p class="tool-desc" data-i18n="chamaDesc" style="margin-top:6px;">Gerador rápido de QR Codes e etiquetas para patrimônio e acesso móvel.</p>
+            <h3 style="font-family:'Cinzel',Georgia,serif;font-size:1.45rem;">Portfólio</h3>
+            <p class="tool-desc" style="margin-top:8px;">Veja todos os projetos, sistemas e ferramentas desenvolvidos por Felipe Martins.</p>
           </div>
-          <a class="btn btn-sm" id="link-tool-chama" data-i18n="acessarFerramenta" href="#" target="_blank" rel="noopener">Acessar Ferramenta</a>
-        </div>
-        <div class="tool-card tool-gavea">
-          <div>
-            <h3 style="font-family:'Cinzel',Georgia,serif;font-size:1.35rem;">Gávea</h3>
-            <p class="tool-desc" data-i18n="gaveaDesc" style="margin-top:6px;">Monitoramento e gestão ambiental com visual limpo inspirado na natureza.</p>
-          </div>
-          <a class="btn btn-sm" id="link-tool-gavea" data-i18n="acessarFerramenta" href="#" target="_blank" rel="noopener">Acessar Ferramenta</a>
-        </div>
-        <div class="tool-card tool-gest">
-          <div>
-            <h3 style="font-family:'Cinzel',Georgia,serif;font-size:1.35rem;">GestaoProjetos</h3>
-            <p class="tool-desc" data-i18n="gestProjDesc" style="margin-top:6px;">Organização de demandas, cronogramas e projetos com foco em produtividade.</p>
-          </div>
-          <a class="btn btn-sm" id="link-tool-gest" data-i18n="acessarFerramenta" href="#" target="_blank" rel="noopener">Acessar Ferramenta</a>
+          <a class="btn btn-sm" id="link-tool-portfolio" data-i18n="acessarFerramenta" href="https://portfolio-felipemartinsr09.vercel.app" target="_blank" rel="noopener">Acessar Portfólio</a>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: DETALHES DO ITEM (COM FOTO, QR CODE, EDITAR, EMPRESTAR/DEVOLVER E TERMO) -->
+  <!-- MODAL: DETALHES DO ITEM -->
   <div class="modal-backdrop" id="modal-item-detalhes">
     <div class="modal-box" style="max-width:520px;">
       <div style="display:flex;justify-content:space-between;align-items:start;gap:10px;margin-bottom:10px;">
@@ -601,7 +588,7 @@
     <div class="modal-box">
       <h3 data-i18n="excluir">Excluir Ambiente</h3>
       <p class="muted" id="modal-del-msg" style="margin-bottom:10px;"></p>
-      <input id="del-confirm-input" data-i18n-placeholder="delConfirmPh" placeholder='Digite: excluir ambiente' oninput="document.getElementById('btn-confirm-del').disabled = this.value.trim().toLowerCase() !== 'excluir ambiente'" />
+      <input id="del-confirm-input" data-i18n-placeholder="delConfirmPh" placeholder="Digite: excluir ambiente" oninput="validarConfirmacaoExclusao(this.value)" />
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost btn-sm" data-i18n="cancelar" onclick="fecharModais()">Cancelar</button>
         <button type="button" id="btn-confirm-del" class="btn btn-danger btn-sm" data-i18n="moverLixeira" disabled onclick="confirmarExclusaoAmbiente()">Mover para Lixeira</button>
@@ -669,6 +656,16 @@
 
     function getDict() { return I18N[currentLang] || BASE_PT; }
 
+    function escapeHtml(text) {
+      if (text == null) return '';
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     function parseValorBR(v) {
       if (typeof v === 'number') return isFinite(v) ? v : 0;
       if (!v) return 0;
@@ -721,7 +718,6 @@
       else { h.classList.remove('open-right'); h.classList.toggle('open-left'); }
     }
 
-    // Troca de tema com animação suave
     function toggleTema() {
       const goingLight = !document.body.classList.contains('light-mode');
       const fade = document.getElementById('theme-fade');
@@ -821,7 +817,7 @@
       renderWorkspace();
     }
     function voltarParaAmbientes() {
-      if (notaSuja && !confirm('Existem alterações não salvas nas anotações. Deseja sair mesmo assim?')) return;
+      if (notaSuja && !confirm(getDict().alteracoesNaoSalvas + '?')) return;
       notaSuja = false; ambienteAtivoId = null;
       document.getElementById('atlas-header').classList.remove('in-workspace');
       document.getElementById('top-subnav').style.display = 'flex';
@@ -843,14 +839,14 @@
         const ids = new Set(locs.map(l => l.id));
         const itens = todosItens.filter(i => i.localizacaoId && ids.has(i.localizacaoId));
         const tema = cores[a.id] || 'terracota';
-        const bgHtml = a.plantaUrl ? `<div class="env-card-bg" style="background-image:url('${a.plantaUrl}');"></div>` : '';
+        const bgHtml = a.plantaUrl ? `<div class="env-card-bg" style="background-image:url('${escapeHtml(a.plantaUrl)}');"></div>` : '';
         return `
           <article class="env-card" data-tema="${tema}" onclick="entrarNoAmbiente('${a.id}')">
             ${bgHtml}
             <div class="env-card-content">
-              <span class="env-card-badge">${tipoMap[a.tipo] || a.tipo || dict.tipoResidencial}</span>
+              <span class="env-card-badge">${escapeHtml(tipoMap[a.tipo] || a.tipo || dict.tipoResidencial)}</span>
               <div>
-                <div class="env-card-title">${a.nome}</div>
+                <div class="env-card-title">${escapeHtml(a.nome)}</div>
                 <div class="env-card-stats">${locs.length} ${dict.setorPlural} • ${itens.length} ${dict.itemPlural}</div>
                 <div class="env-card-actions">
                   <button type="button" onclick="event.stopPropagation(); entrarNoAmbiente('${a.id}')">Abrir</button>
@@ -875,11 +871,11 @@
         <div class="stat-tile"><div class="stat-label">${dict.itemPlural}</div><div class="stat-val">${todosItens.length}</div></div>
         <div class="stat-tile"><div class="stat-label">${dict.valorAcervo || 'Valor'}</div><div class="stat-val">R$ ${valorTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</div></div>`;
       const selEnv = document.getElementById('adm-env'), envVal = selEnv.value;
-      selEnv.innerHTML = `<option value="">${dict.todosAmbientes || dict.ambientes}</option>` + ambientes.map(a => `<option value="${a.id}">${a.nome}</option>`).join('');
+      selEnv.innerHTML = `<option value="">${dict.todosAmbientes || dict.ambientes}</option>` + ambientes.map(a => `<option value="${a.id}">${escapeHtml(a.nome)}</option>`).join('');
       selEnv.value = envVal;
       const locs = envVal ? todasLocalizacoes.filter(l => l.ambienteId === envVal) : todasLocalizacoes;
       const selSetor = document.getElementById('adm-setor'), setVal = selSetor.value;
-      selSetor.innerHTML = `<option value="">${dict.todosSetores}</option>` + locs.map(l => `<option value="${l.id}">${l.nome}</option>`).join('');
+      selSetor.innerHTML = `<option value="">${dict.todosSetores}</option>` + locs.map(l => `<option value="${l.id}">${escapeHtml(l.nome)}</option>`).join('');
       selSetor.value = setVal;
       renderTabelaAdmin();
     }
@@ -894,7 +890,7 @@
       if (q) lista = lista.filter(i => (i.nome || '').toLowerCase().includes(q) || (i.codigoTombamento || '').toLowerCase().includes(q));
       document.getElementById('adm-resultados').innerHTML = lista.length ? lista.map(i => {
         const loc = todasLocalizacoes.find(l => l.id === i.localizacaoId);
-        return `<div class="pat-card liquid-glass" onclick="abrirDetalhesItem('${i.id}')"><div class="pat-head"><div><strong>${i.nome}</strong><div class="muted">${i.codigoTombamento || '-'} • ${loc ? loc.nome : '-'}</div></div><span class="pill">${i.status || 'Disponivel'}</span></div></div>`;
+        return `<div class="pat-card liquid-glass" onclick="abrirDetalhesItem('${i.id}')"><div class="pat-head"><div><strong>${escapeHtml(i.nome)}</strong><div class="muted">${escapeHtml(i.codigoTombamento || '-')} • ${loc ? escapeHtml(loc.nome) : '-'}</div></div><span class="pill">${escapeHtml(i.status || 'Disponivel')}</span></div></div>`;
       }).join('') : `<p class="muted">${dict.semItensAinda}</p>`;
     }
 
@@ -940,7 +936,7 @@
       document.getElementById('bloco-item').style.display = (modo === 'item' || modo === 'ambos') ? 'block' : 'none';
       const dict = getDict();
       document.getElementById('cad-titulo').textContent = modo === 'setor' ? dict.novoSetor : (modo === 'item' ? dict.novoItem : dict.setorEItem);
-      document.getElementById('cad-item-loc').innerHTML = `<option value="">${dict.todosSetores}</option>` + locsDoAmb().map(l => `<option value="${l.id}">${l.nome}</option>`).join('');
+      document.getElementById('cad-item-loc').innerHTML = `<option value="">${dict.todosSetores}</option>` + locsDoAmb().map(l => `<option value="${l.id}">${escapeHtml(l.nome)}</option>`).join('');
       document.getElementById('form-cadastro').reset();
       document.getElementById('cad-item-qtd').value = '1';
       atualizarDatalistCategorias();
@@ -983,7 +979,7 @@
 
     function abrirModalAcessoRemoto() {
       const dict = getDict();
-      document.getElementById('remoto-escopo').innerHTML = `<option value="all">${dict.ambientes}</option>` + ambientes.map(a => `<option value="${a.id}">${a.nome}</option>`).join('');
+      document.getElementById('remoto-escopo').innerHTML = `<option value="all">${dict.ambientes}</option>` + ambientes.map(a => `<option value="${a.id}">${escapeHtml(a.nome)}</option>`).join('');
       abrirModal('modal-acesso');
     }
     function salvarAcessoRemoto() {
@@ -1014,6 +1010,11 @@
       document.getElementById('btn-confirm-del').disabled = true;
       abrirModal('modal-del');
     }
+    function validarConfirmacaoExclusao(valor) {
+      const dict = getDict();
+      const esperado = (dict.delConfirmWord || 'excluir ambiente').trim().toLowerCase();
+      document.getElementById('btn-confirm-del').disabled = valor.trim().toLowerCase() !== esperado;
+    }
     async function confirmarExclusaoAmbiente() {
       const alvo = ambientes.find(a => a.id === ambienteAtivoId); if (!alvo) return;
       const lix = JSON.parse(localStorage.getItem(TRASH_KEY) || '[]');
@@ -1024,7 +1025,7 @@
     function abrirLixeiraAmbientes() {
       const dict = getDict(), lix = JSON.parse(localStorage.getItem(TRASH_KEY) || '[]');
       document.getElementById('lista-lixeira-env').innerHTML = lix.length ? lix.map((x, idx) =>
-        `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--glass-border);"><span>${x.nome}</span><button class="btn btn-sm" onclick="restaurarAmb(${idx})">${dict.restaurarBackup}</button></div>`
+        `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--glass-border);"><span>${escapeHtml(x.nome)}</span><button class="btn btn-sm" onclick="restaurarAmb(${idx})">${dict.restaurarBackup}</button></div>`
       ).join('') : `<p class="muted">${dict.lixeiraVazia}</p>`;
       abrirModal('modal-lixeira-env');
     }
@@ -1037,7 +1038,7 @@
     async function abrirLixeiraItensAmbiente() {
       const dict = getDict(), lix = await fetch('/api/patrimonio/lixeira').then(r => r.json()).catch(() => []);
       document.getElementById('lista-lixeira-itens').innerHTML = lix.length ? lix.map(i =>
-        `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--glass-border);"><span>${i.nome}</span><button class="btn btn-sm" onclick="fetch('/api/patrimonio/${i.id}/restaurar',{method:'POST'}).then(()=>{abrirLixeiraItensAmbiente();carregarTudo();})">${dict.restaurarBackup}</button></div>`
+        `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--glass-border);"><span>${escapeHtml(i.nome)}</span><button class="btn btn-sm" onclick="fetch('/api/patrimonio/${i.id}/restaurar',{method:'POST'}).then(()=>{abrirLixeiraItensAmbiente();carregarTudo();})">${dict.restaurarBackup}</button></div>`
       ).join('') : `<p class="muted">${dict.lixeiraVazia}</p>`;
       abrirModal('modal-lixeira-itens');
     }
@@ -1059,7 +1060,7 @@
       const base = setorId ? itensDoAmb().filter(i => i.localizacaoId === setorId) : itensDoAmb();
       const cats = [...new Set(base.map(i => (i.categoria || '').trim()).filter(Boolean))].sort();
       const sel = document.getElementById('filtro-categoria'), atual = sel.value;
-      sel.innerHTML = `<option value="">${dict.todasCategorias || 'Todas as categorias'}</option>` + cats.map(c => `<option value="${c}">${c}</option>`).join('');
+      sel.innerHTML = `<option value="">${dict.todasCategorias || 'Todas as categorias'}</option>` + cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
       sel.value = cats.includes(atual) ? atual : '';
     }
     function atualizarDatalistCategorias() {
@@ -1067,7 +1068,7 @@
       const base = setorId ? itensDoAmb().filter(i => i.localizacaoId === setorId) : itensDoAmb();
       const cats = [...new Set(base.map(i => (i.categoria || '').trim()).filter(Boolean))].sort();
       const dl = document.getElementById('lista-categorias-setor');
-      if (dl) dl.innerHTML = cats.map(c => `<option value="${c}"></option>`).join('');
+      if (dl) dl.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}"></option>`).join('');
     }
 
     function renderWorkspace() {
@@ -1076,10 +1077,10 @@
       const tipoMap = { 'Residencial': dict.tipoResidencial, 'Setor Público': dict.tipoPublico, 'Empresa': dict.tipoEmpresa };
       document.getElementById('ws-titulo').textContent = amb.nome;
       document.getElementById('ws-sub').textContent = `${tipoMap[amb.tipo] || amb.tipo || dict.tipoResidencial} • ${locsDoAmb().length} ${dict.setorPlural} • ${itensDoAmb().length} ${dict.itemPlural}`;
-      document.getElementById('filtro-setor').innerHTML = `<option value="">${dict.todosSetores}</option>` + locsDoAmb().map(l => `<option value="${l.id}">${l.nome}</option>`).join('');
+      document.getElementById('filtro-setor').innerHTML = `<option value="">${dict.todosSetores}</option>` + locsDoAmb().map(l => `<option value="${l.id}">${escapeHtml(l.nome)}</option>`).join('');
       atualizarFiltroCategorias();
       const qrSel = document.getElementById('qr-item-select');
-      if (qrSel) qrSel.innerHTML = `<option value="">—</option>` + itensDoAmb().map(i => `<option value="${i.id}">${i.nome} (${i.codigoTombamento || '-'})</option>`).join('');
+      if (qrSel) qrSel.innerHTML = `<option value="">—</option>` + itensDoAmb().map(i => `<option value="${i.id}">${escapeHtml(i.nome)} (${escapeHtml(i.codigoTombamento || '-')})</option>`).join('');
       renderPatrimonio(); renderNotasPaginas(); renderMapa(); renderChamados();
     }
 
@@ -1094,7 +1095,7 @@
         const qtd = Math.max(1, parseInt(i.especificacoes?.quantidade ?? i.quantidade ?? 1, 10) || 1);
         const sub = unit * qtd;
         const valTxt = unit > 0 ? ` • ${qtd}× R$ ${unit.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} = R$ ${sub.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : (qtd > 1 ? ` • Qtd: ${qtd}` : '');
-        return `<article class="pat-card liquid-glass" onclick="abrirDetalhesItem('${i.id}')"><div class="pat-head"><div><strong>${i.nome}</strong><div class="muted">${i.codigoTombamento || '-'} • ${i.categoria || 'Geral'}${valTxt}</div></div><span class="pill">${i.status || 'Disponivel'}</span></div></article>`;
+        return `<article class="pat-card liquid-glass" onclick="abrirDetalhesItem('${i.id}')"><div class="pat-head"><div><strong>${escapeHtml(i.nome)}</strong><div class="muted">${escapeHtml(i.codigoTombamento || '-')} • ${escapeHtml(i.categoria || 'Geral')}${valTxt}</div></div><span class="pill">${escapeHtml(i.status || 'Disponivel')}</span></div></article>`;
       }).join('') : `<div class="card liquid-glass muted">${dict.semItensAinda}</div>`;
     }
 
@@ -1103,7 +1104,7 @@
       document.getElementById('notes-sidebar').innerHTML = notas.length ? notas.map(n => `
         <div class="note-page-row">
           <button type="button" class="note-page-btn ${n.id === notaAtivaId ? 'active' : ''}" onclick="selecionarNota('${n.id}')">
-            <strong>${n.titulo}</strong><div class="muted" style="font-size:0.75rem;">${new Date(n.dataCriacao || Date.now()).toLocaleDateString('pt-BR')}</div>
+            <strong>${escapeHtml(n.titulo)}</strong><div class="muted" style="font-size:0.75rem;">${new Date(n.dataCriacao || Date.now()).toLocaleDateString('pt-BR')}</div>
           </button>
           <button type="button" class="note-edit-btn" onclick="selecionarNota('${n.id}'); document.getElementById('nota-titulo').focus();">${dict.editar}</button>
         </div>`).join('') : `<span class="muted">${dict.semItensAinda}</span>`;
@@ -1136,7 +1137,7 @@
       notaAtivaId = null; notaSuja = false; novaPaginaNota(); await carregarTudo(); renderNotasPaginas();
     }
 
-    // ===== MAPA INTERATIVO (ANDARES + MODAL + DRAG & DROP + REDIMENSIONAR) =====
+    // ===== MAPA INTERATIVO =====
     function obterMetaMapa() { return JSON.parse(localStorage.getItem(MAP_META_KEY) || '{}'); }
     function salvarMetaMapa(m) { localStorage.setItem(MAP_META_KEY, JSON.stringify(m)); }
     function obterAndaresEnv(envId) {
@@ -1200,7 +1201,7 @@
       const meta = obterMetaMapa();
 
       document.getElementById('floor-tabs').innerHTML = andares.map(a =>
-        `<button type="button" class="floor-btn ${a === andarAtivo ? 'active' : ''}" onclick="selecionarAndar('${a.replace(/'/g, "\\'")}')">${a}</button>`
+        `<button type="button" class="floor-btn ${a === andarAtivo ? 'active' : ''}" onclick="selecionarAndar('${escapeHtml(a).replace(/'/g, "\\'")}')">${escapeHtml(a)}</button>`
       ).join('');
 
       const locsAndar = locsDoAmb().filter(l => (meta[l.id]?.andar || andares[0]) === andarAtivo);
@@ -1222,8 +1223,8 @@
                data-id="${l.id}" data-cor="${m.cor || 'ouro'}"
                style="left:${left}%;top:${top}%;width:${w}%;min-height:${h}px;">
             <div>
-              <div class="map-block-title">${l.nome}</div>
-              <div class="map-block-meta">${l.bloco || '-'} • ${l.responsavel || '-'}</div>
+              <div class="map-block-title">${escapeHtml(l.nome)}</div>
+              <div class="map-block-meta">${escapeHtml(l.bloco || '-')} • ${escapeHtml(l.responsavel || '-')}</div>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
               <span class="map-block-meta">${itensSetor.length} ${dict.itemPlural}</span>
@@ -1280,12 +1281,12 @@
 
       document.querySelectorAll('#map-canvas .map-block').forEach(b => b.classList.toggle('selected', b.getAttribute('data-id') === id));
       document.getElementById('map-drawer').innerHTML = `
-        <h3 style="margin-bottom:10px;">${loc.nome}</h3>
-        <input id="edit-loc-nome" value="${(loc.nome || '').replace(/"/g, '&quot;')}" placeholder="${dict.setorNomePh}" />
-        <input id="edit-loc-bloco" value="${(loc.bloco || '').replace(/"/g, '&quot;')}" placeholder="${dict.setorBlocoPh}" />
-        <input id="edit-loc-resp" value="${(loc.responsavel || '').replace(/"/g, '&quot;')}" placeholder="${dict.setorRespPh}" />
+        <h3 style="margin-bottom:10px;">${escapeHtml(loc.nome)}</h3>
+        <input id="edit-loc-nome" value="${escapeHtml(loc.nome || '')}" placeholder="${dict.setorNomePh}" />
+        <input id="edit-loc-bloco" value="${escapeHtml(loc.bloco || '')}" placeholder="${dict.setorBlocoPh}" />
+        <input id="edit-loc-resp" value="${escapeHtml(loc.responsavel || '')}" placeholder="${dict.setorRespPh}" />
         <label class="muted" style="font-size:0.78rem;">${dict.andarLabel}</label>
-        <select id="edit-loc-andar">${andares.map(a => `<option value="${a}" ${a === andarAtual ? 'selected' : ''}>${a}</option>`).join('')}</select>
+        <select id="edit-loc-andar">${andares.map(a => `<option value="${escapeHtml(a)}" ${a === andarAtual ? 'selected' : ''}>${escapeHtml(a)}</option>`).join('')}</select>
         <label class="muted" style="font-size:0.78rem;">${dict.corSetorLabel}</label>
         <select id="edit-loc-cor">
           <option value="ouro" ${corAtual === 'ouro' ? 'selected' : ''}>${dict.corOuro}</option>
@@ -1390,7 +1391,7 @@
       document.getElementById('edit-item-img').value = item.imagemUrl || item.fotoUrl || item.especificacoes?.imagemUrl || '';
 
       const sel = document.getElementById('edit-item-loc');
-      sel.innerHTML = `<option value="">${dict.todosSetores}</option>` + locsDoAmb().map(l => `<option value="${l.id}">${l.nome}</option>`).join('');
+      sel.innerHTML = `<option value="">${dict.todosSetores}</option>` + locsDoAmb().map(l => `<option value="${l.id}">${escapeHtml(l.nome)}</option>`).join('');
       sel.value = item.localizacaoId || '';
 
       fecharModais();
@@ -1474,18 +1475,18 @@
       const w = window.open('', '_blank', 'width=720,height=640');
       if (!w) return;
       w.document.write(`
-        <html><head><title>Termo de Empréstimo — ${item.nome}</title>
+        <html><head><title>Termo de Empréstimo — ${escapeHtml(item.nome)}</title>
         <style>body{font-family:Arial,sans-serif;padding:40px;color:#111;line-height:1.6;}h1{border-bottom:2px solid #8b5a2b;padding-bottom:8px;font-size:20px;}.box{border:1px solid #ccc;padding:16px;border-radius:8px;margin:20px 0;}.sig{margin-top:60px;display:flex;justify-content:space-between;gap:40px;}.sig div{flex:1;border-top:1px solid #111;text-align:center;padding-top:6px;font-size:13px;}</style>
         </head><body onload="window.print();">
         <h1>TERMO DE RESPONSABILIDADE E EMPRÉSTIMO — ATLAS</h1>
         <p>Declaro ter recebido em empréstimo o bem patrimonial descrito abaixo, comprometendo-me a zelar pela sua integridade e devolvê-lo na data prevista.</p>
         <div class="box">
-          <p><strong>Item:</strong> ${item.nome}</p>
-          <p><strong>Tombamento / Código:</strong> ${item.codigoTombamento || '-'}</p>
-          <p><strong>Retirado por:</strong> ${emp.paraQuem || '-'}</p>
-          <p><strong>Contato / Setor:</strong> ${emp.contato || '-'}</p>
-          <p><strong>Data de Saída:</strong> ${dataSaida}</p>
-          <p><strong>Previsão de Devolução:</strong> ${prev}</p>
+          <p><strong>Item:</strong> ${escapeHtml(item.nome)}</p>
+          <p><strong>Tombamento / Código:</strong> ${escapeHtml(item.codigoTombamento || '-')}</p>
+          <p><strong>Retirado por:</strong> ${escapeHtml(emp.paraQuem || '-')}</p>
+          <p><strong>Contato / Setor:</strong> ${escapeHtml(emp.contato || '-')}</p>
+          <p><strong>Data de Saída:</strong> ${escapeHtml(dataSaida)}</p>
+          <p><strong>Previsão de Devolução:</strong> ${escapeHtml(prev)}</p>
         </div>
         <div class="sig"><div>Assinatura do Responsável pela Entrega</div><div>Assinatura de quem Retirou</div></div>
         </body></html>`);
@@ -1496,7 +1497,7 @@
     function abrirModalNovoChamado() {
       document.getElementById('form-chamado').reset();
       const sel = document.getElementById('ch-item');
-      sel.innerHTML = `<option value="">Sem item vinculado (opcional)</option>` + itensDoAmb().map(i => `<option value="${i.id}">${i.nome} (${i.codigoTombamento || '-'})</option>`).join('');
+      sel.innerHTML = `<option value="">Sem item vinculado (opcional)</option>` + itensDoAmb().map(i => `<option value="${i.id}">${escapeHtml(i.nome)} (${escapeHtml(i.codigoTombamento || '-')})</option>`).join('');
       abrirModal('modal-chamado');
     }
     document.getElementById('form-chamado').onsubmit = async (e) => {
@@ -1533,12 +1534,12 @@
           <article class="pat-card liquid-glass" style="cursor:default;">
             <div class="pat-head">
               <div>
-                <strong>${c.titulo || 'Chamado'}</strong>
-                <div class="muted">${c.prioridade || 'Media'}${item ? ' • ' + item.nome : ''}</div>
+                <strong>${escapeHtml(c.titulo || 'Chamado')}</strong>
+                <div class="muted">${escapeHtml(c.prioridade || 'Media')}${item ? ' • ' + escapeHtml(item.nome) : ''}</div>
               </div>
-              <span class="pill">${c.status || 'Aberto'}</span>
+              <span class="pill">${escapeHtml(c.status || 'Aberto')}</span>
             </div>
-            <p class="muted" style="margin:8px 0;">${c.descricao || ''}</p>
+            <p class="muted" style="margin:8px 0;">${escapeHtml(c.descricao || '')}</p>
             <button type="button" class="btn btn-ghost btn-sm" onclick="concluirChamado('${c.id}')">${c.status === 'Concluido' ? 'Reabrir' : 'Concluir'}</button>
           </article>`;
       }).join('') : `<div class="muted">Nenhum chamado registrado ainda.</div>`;
